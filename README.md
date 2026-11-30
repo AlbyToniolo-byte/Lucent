@@ -2,7 +2,7 @@
 
 Dock flottant de widgets qui remplace la barre des tâches de Windows 10/11 (x64).
 
-[Soutenir le projet sur Ko-fi](https://ko-fi.com/ayoubyone)
+Fork de [Ayoub-Yone/WinGlass](https://github.com/Ayoub-Yone/WinGlass) — [soutenir l'auteur original sur Ko-fi](https://ko-fi.com/ayoubyone)
 
 ![La barre WinGlass en bas de l'écran](docs/winglass-dock.png)
 
@@ -12,7 +12,7 @@ Applications épinglées et ouvertes, recherche intégrée, musique, agenda, usa
 
 ## Installer
 
-Télécharge `WinGlass_<version>_x64-setup.exe` dans la dernière [release](https://github.com/Ayoub-Yone/WinGlass/releases/latest).
+Télécharge `WinGlass_<version>_x64-setup.exe` dans la dernière [release](https://github.com/AlbyToniolo-byte/WinGlass/releases/latest).
 L'application n'est pas signée : à l'avertissement SmartScreen, clique sur **Informations complémentaires**, puis **Exécuter quand même**.
 
 ## Bon à savoir
@@ -38,5 +38,5 @@ Stack : Tauri v2 (Rust, `windows` crate), React 19, TypeScript, Tailwind CSS v4,
 ## Politique de signature du code
 
 Les installateurs sont compilés par GitHub Actions à partir de ce dépôt public (`.github/workflows/release.yml`).
-Les mises à jour automatiques sont signées avec une clé dédiée. Seul le mainteneur, Ayoub-Yone, approuve les versions publiées.
+Les mises à jour automatiques sont signées avec une clé dédiée. Les versions de ce fork sont publiées par AlbyToniolo-byte, avec sa propre clé.
 WinGlass ne collecte aucune donnée personnelle et ne contient aucun code malveillant.
