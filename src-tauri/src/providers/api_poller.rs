@@ -427,6 +427,31 @@ fn since_60d() -> DateTime<Utc> {
         .unwrap_or_else(|| Utc::now() - ChronoDuration::days(60))
 }
 
+#[derive(Debug, PartialEq)]
+struct StripeTx {
+    currency: String,
+    /// Major units (dollars, not cents).
+    amount: f64,
+    net: f64,
+    created: i64,
+}
+
+/// One Stripe balance transaction in major units; `None` for payouts, fees and other non-sales.
+fn stripe_tx(tx: &Value) -> Option<StripeTx> {
+    let kind = tx.get("type").and_then(|t| t.as_str()).unwrap_or("");
+    if !matches!(kind, "charge" | "payment" | "refund" | "payment_refund") {
+        return None;
+    }
+    let currency = tx.get("currency").and_then(|c| c.as_str()).unwrap_or("usd").to_string();
+    let divisor = if ZERO_DECIMAL.contains(&currency.as_str()) { 1.0 } else { 100.0 };
+    Some(StripeTx {
+        amount: tx.get("amount").and_then(num).unwrap_or(0.0) / divisor,
+        net: tx.get("net").and_then(num).unwrap_or(0.0) / divisor,
+        created: tx.get("created").and_then(num).unwrap_or(0.0) as i64,
+        currency,
+    })
+}
+
 async fn fetch_stripe(ctx: &Ctx) -> R<Outcome> {
     let Some(key) = ctx.secret("stripe_api_key") else {
         return Ok(Outcome::Unconfigured("Add a Stripe restricted (read-only) key".into()));
@@ -445,21 +470,13 @@ async fn fetch_stripe(ctx: &Ctx) -> R<Outcome> {
         let page = send_json(CLIENT.get("https://api.stripe.com/v1/balance_transactions").bearer_auth(&key).query(&query)).await?;
         let items = page.get("data").and_then(|d| d.as_array()).cloned().unwrap_or_default();
         for tx in &items {
-            let kind = tx.get("type").and_then(|t| t.as_str()).unwrap_or("");
-            if !matches!(kind, "charge" | "payment" | "refund" | "payment_refund") {
-                continue;
-            }
-            let cur = tx.get("currency").and_then(|c| c.as_str()).unwrap_or("usd").to_string();
+            let Some(StripeTx { currency: cur, amount, net, created }) = stripe_tx(tx) else { continue };
             if currency.is_none() {
                 currency = Some(cur.clone());
             }
             if currency.as_deref() != Some(cur.as_str()) {
                 continue;
             }
-            let divisor = if ZERO_DECIMAL.contains(&cur.as_str()) { 1.0 } else { 100.0 };
-            let amount = tx.get("amount").and_then(num).unwrap_or(0.0) / divisor;
-            let net = tx.get("net").and_then(num).unwrap_or(0.0) / divisor;
-            let created = tx.get("created").and_then(num).unwrap_or(0.0) as i64;
             if let Some(at) = Utc.timestamp_opt(created, 0).single() {
                 buckets.add(at, amount);
                 if at >= cutoff_30 {
@@ -1253,5 +1270,24 @@ mod tiktok_tests {
         assert_eq!(tiktok_followers(page), Some(162924512.0));
         assert_eq!(tiktok_followers(r#""stats":{"followerCount":9031,"#), Some(9031.0));
         assert_eq!(tiktok_followers(r#""statusCode":10221"#), None);
+    }
+}
+
+#[cfg(test)]
+mod stripe_tests {
+    use super::{StripeTx, stripe_tx};
+    use serde_json::json;
+
+    #[test]
+    fn converts_minor_units_and_skips_non_sales() {
+        let usd = json!({ "type": "charge", "currency": "usd", "amount": 1999, "net": 1711, "created": 1_700_000_000 });
+        assert_eq!(stripe_tx(&usd), Some(StripeTx { currency: "usd".into(), amount: 19.99, net: 17.11, created: 1_700_000_000 }));
+        // Yen has no cents: 500 means ¥500, not ¥5.
+        let jpy = json!({ "type": "payment", "currency": "jpy", "amount": 500, "net": 470, "created": 1 });
+        assert_eq!(stripe_tx(&jpy).map(|t| (t.amount, t.net)), Some((500.0, 470.0)));
+        let refund = json!({ "type": "refund", "currency": "eur", "amount": -1000, "net": -1000, "created": 1 });
+        assert_eq!(stripe_tx(&refund).map(|t| t.amount), Some(-10.0));
+        assert_eq!(stripe_tx(&json!({ "type": "payout", "currency": "usd", "amount": 5000 })), None);
+        assert_eq!(stripe_tx(&json!({ "type": "stripe_fee", "amount": -30 })), None);
     }
 }
