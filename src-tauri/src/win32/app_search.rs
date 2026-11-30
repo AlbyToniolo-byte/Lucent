@@ -833,7 +833,10 @@ mod control_panel_probe {
     use super::*;
 
     /// Shell items with no `.lnk` (Control Panel) are indexed and found by their localized name.
+    /// Needs a desktop Windows shell; CI's Windows Server image has no Control Panel in AppsFolder.
+    /// Run locally: `cargo test --lib control_panel -- --ignored`.
     #[test]
+    #[ignore]
     fn control_panel_is_in_the_index() {
         let entries = build_index();
         let cp = entries.iter().find(|e| e.hit.path.eq_ignore_ascii_case(&format!("{APPS_FOLDER_PREFIX}Microsoft.Windows.ControlPanel")));
