@@ -262,9 +262,20 @@ impl Default for Settings {
     }
 }
 
+const LANGUAGES: &[&str] = &["fr", "en", "es", "ar", "de", "tr", "ja", "pt", "it", "ru", "ko", "zh"];
+
+/// "it-IT" -> "it"; a language the UI does not have falls back to French, the app's default.
+pub fn language_for_locale(locale: &str) -> &'static str {
+    let primary = locale.split(['-', '_']).next().unwrap_or("").to_ascii_lowercase();
+    LANGUAGES.iter().copied().find(|l| *l == primary).unwrap_or("fr")
+}
+
 impl Settings {
     pub fn load(db: &Db) -> Settings {
-        let Some(json) = db.kv_get("settings") else { return Settings::default() };
+        let Some(json) = db.kv_get("settings") else {
+            // First launch: start in the Windows display language when the UI has it.
+            return Settings { language: language_for_locale(&crate::win32::ui_locale()).into(), ..Settings::default() };
+        };
         let (settings, migrated) = Settings::parse(&json);
         if migrated {
             let _ = settings.save(db);
@@ -344,7 +355,17 @@ impl Settings {
 
 #[cfg(test)]
 mod tests {
-    use super::{DEFAULT_FROST_LEVEL, Settings};
+    use super::{DEFAULT_FROST_LEVEL, Settings, language_for_locale};
+
+    #[test]
+    fn first_launch_language_follows_windows() {
+        assert_eq!(language_for_locale("it-IT"), "it");
+        assert_eq!(language_for_locale("en-US"), "en");
+        assert_eq!(language_for_locale("zh-Hans-CN"), "zh");
+        assert_eq!(language_for_locale("PT_br"), "pt");
+        assert_eq!(language_for_locale("nl-NL"), "fr", "unsupported -> app default");
+        assert_eq!(language_for_locale(""), "fr");
+    }
 
     #[test]
     fn first_launch_is_french_matte_live_glass_with_hidden_taskbar() {

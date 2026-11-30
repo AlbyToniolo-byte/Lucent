@@ -26,6 +26,14 @@ use windows::Win32::System::Console::SetConsoleCtrlHandler;
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::core::{BOOL, w};
 
+/// Windows display language as a BCP-47 tag (e.g. "it-IT"); empty if it cannot be read.
+pub fn ui_locale() -> String {
+    use windows::Win32::Globalization::{GetUserDefaultUILanguage, LCIDToLocaleName};
+    let mut buf = [0u16; 85]; // LOCALE_NAME_MAX_LENGTH
+    let len = unsafe { LCIDToLocaleName(u32::from(GetUserDefaultUILanguage()), Some(&mut buf), 0) };
+    String::from_utf16_lossy(&buf[..(len.max(1) as usize - 1)])
+}
+
 /// Keeps the named mutex handle alive for the lifetime of the process.
 pub struct SingleInstanceGuard(#[allow(dead_code)] HANDLE);
 
