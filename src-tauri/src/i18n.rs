@@ -8,9 +8,9 @@ pub enum Lang {
 }
 
 impl Lang {
-    /// French is the default for anything that is not explicitly English.
+    /// Only French and English have tray strings: every other UI language reads English here.
     pub fn parse(code: &str) -> Lang {
-        if code.eq_ignore_ascii_case("en") { Lang::En } else { Lang::Fr }
+        if code.eq_ignore_ascii_case("fr") { Lang::Fr } else { Lang::En }
     }
 }
 
@@ -52,10 +52,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn french_is_the_default_language() {
+    fn non_french_languages_get_english_tray_strings() {
         assert_eq!(Lang::parse("fr"), Lang::Fr);
-        assert_eq!(Lang::parse(""), Lang::Fr);
-        assert_eq!(Lang::parse("de"), Lang::Fr);
+        assert_eq!(Lang::parse("FR"), Lang::Fr);
+        assert_eq!(Lang::parse("it"), Lang::En);
+        assert_eq!(Lang::parse("de"), Lang::En);
         assert_eq!(Lang::parse("EN"), Lang::En);
     }
 

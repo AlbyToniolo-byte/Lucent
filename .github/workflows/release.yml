@@ -8,13 +8,20 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 } # full history and tags, for the release notes
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - run: npm ci
+      # Release notes: commit subjects since the previous tag.
+      - id: notes
+        shell: bash
+        run: |
+          prev=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          { echo 'body<<NOTES_EOF'; git log --no-merges --format='- %s' -n 60 ${prev:+$prev..}HEAD; echo NOTES_EOF; } >> "$GITHUB_OUTPUT"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -23,5 +30,6 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: WinGlass ${{ github.ref_name }}
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           includeUpdaterJson: true
