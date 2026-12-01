@@ -6,15 +6,153 @@
 // A seek bar runs along the bottom edge (2x1 / 3x1, players that report a timeline), and the wheel
 // over the tile sets the playing app's own volume (its session in the per-app mixer).
 
-import { Music, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { PhysicalPosition } from "@tauri-apps/api/dpi";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { Music, Pause, PictureInPicture2, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { WidgetCard } from "../components/ui";
+import { Popover, WidgetCard } from "../components/ui";
 import { useI18n } from "../i18n";
 import { clamp, formatClock } from "../lib/format";
-import { errorMessage, ipc } from "../lib/ipc";
+import { broadcast, errorMessage, ipc, subscribe } from "../lib/ipc";
+import { useAmbientColors } from "../lib/useAmbient";
 import { useMedia, useNow, usePreview } from "../lib/hooks";
 import type { AppAudio, MediaState, WidgetProps } from "../types/winglass";
 import { wheelStep } from "./VolumeWidget";
+
+// Detached state + floating window position, shared by the dock and the mini-player window (same origin).
+const DETACHED_KEY = "winglass.miniPlayer";
+const POSITION_KEY = "winglass.miniPlayer.position";
+
+/** Where the floating player opens next (screen physical px), e.g. under the cursor that tore it off the bar. */
+export function setMiniPlayerSpot(x: number, y: number): void {
+  localStorage.setItem(POSITION_KEY, JSON.stringify({ x: Math.round(x), y: Math.round(y) }));
+}
+
+export function isMiniPlayerDetached(): boolean {
+  return localStorage.getItem(DETACHED_KEY) === "open";
+}
+
+/** Detached flag, live across windows: `storage` events only reach the *other* windows, so set it locally too. */
+function useDetached(): [boolean, (detached: boolean) => void] {
+  const [detached, setDetached] = useState(isMiniPlayerDetached);
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => e.key === DETACHED_KEY && setDetached(e.newValue === "open");
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+  const set = (next: boolean) => {
+    if (next) localStorage.setItem(DETACHED_KEY, "open");
+    else localStorage.removeItem(DETACHED_KEY);
+    setDetached(next);
+  };
+  return [detached, set];
+}
+
+/** `?window=mini-player`: a compact dark pill (cover, title, prev / play / next), floating on the desktop.
+ * Drag anywhere but the buttons; the X on hover or a double-click puts it back in the dock. */
+export function MiniPlayer() {
+  const { t } = useI18n();
+  const media = useMedia();
+  const [, setDetached] = useDetached();
+  // Hoisted (function declaration) so the drop listener above can call it.
+  function attach() {
+    setDetached(false);
+    void ipc.closeWindow("mini-player").catch(() => undefined);
+  }
+  useEffect(() => {
+    const win = getCurrentWindow();
+    // shortcut: a saved spot on a monitor that is gone leaves it off-screen, add a bounds check if that bites.
+    const saved = localStorage.getItem(POSITION_KEY);
+    // Moves until the restored spot is applied are ours, not a drop by the user.
+    let restoring = true;
+    window.setTimeout(() => (restoring = false), 800);
+    if (saved) {
+      const { x, y } = JSON.parse(saved) as { x: number; y: number };
+      void win.setPosition(new PhysicalPosition(x, y)).catch(() => undefined);
+    }
+    // Once it rests (no move for 350 ms), tell the dock where it landed: dropped on the bar, it goes back in.
+    let rest = 0;
+    const off = win.onMoved(({ payload }) => {
+      localStorage.setItem(POSITION_KEY, JSON.stringify({ x: payload.x, y: payload.y }));
+      window.clearTimeout(rest);
+      if (restoring) return;
+      rest = window.setTimeout(() => {
+        void win.outerSize().then((size) => broadcast("miniplayer:dropped", { x: payload.x, y: payload.y, width: size.width, height: size.height }));
+      }, 350);
+    });
+    // Dropped on the bar: forget the spot (it is in the drop zone), so the next detach opens centred.
+    const offAttach = subscribe("miniplayer:attach", () => {
+      localStorage.removeItem(POSITION_KEY);
+      attach();
+    });
+    return () => {
+      window.clearTimeout(rest);
+      offAttach();
+      void off.then((f) => f());
+    };
+  }, []);
+  const run = (action: "toggle" | "next" | "previous") => void ipc.mediaCommand(action).catch(() => undefined);
+  const playing = media.status === "Playing";
+  // Tinted by the cover: its blurred picture fills the pill (bright while playing, dimmed when paused) and
+  // its dominant colour lights the rim.
+  const [tint] = useAmbientColors(true);
+  const ctrl = "relative flex shrink-0 items-center justify-center rounded-full border-none bg-transparent p-0 text-white disabled:opacity-30";
+  return (
+    <div
+      className="group relative flex h-[100dvh] w-full items-center gap-2.5 overflow-hidden rounded-[14px] pl-2.5 pr-3"
+      style={{
+        background: "rgb(22 22 26 / 0.94)",
+        border: `1px solid ${tint ? `color-mix(in oklch, ${tint} 55%, transparent)` : "rgb(255 255 255 / 0.08)"}`,
+        boxShadow: tint && playing ? `inset 0 0 18px color-mix(in oklch, ${tint} 35%, transparent)` : "none",
+        color: "#fff",
+        transition: "border-color 600ms ease, box-shadow 600ms ease",
+      }}
+      onDoubleClick={(e) => !(e.target as Element).closest("button") && attach()}
+      onMouseDown={(e) => {
+        if (e.button === 0 && e.detail === 1 && !(e.target as Element).closest("button")) void getCurrentWindow().startDragging();
+      }}
+    >
+      {media.thumbnail && (
+        <img
+          key={media.thumbnail}
+          src={media.thumbnail}
+          alt=""
+          aria-hidden
+          draggable={false}
+          className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover"
+          style={{ filter: "blur(22px) saturate(1.6)", opacity: playing ? 0.85 : 0.35, transition: "opacity 600ms ease" }}
+        />
+      )}
+      {/* Keeps white text readable over any cover. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(90deg, rgb(10 10 14 / 0.25), rgb(10 10 14 / 0.55))" }} />
+      <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[8px]" style={{ background: "rgb(255 255 255 / 0.08)" }}>
+        {media.thumbnail ? <img src={media.thumbnail} alt="" className="h-full w-full object-cover" draggable={false} /> : <Music size={18} opacity={0.6} />}
+      </div>
+      <div className="relative min-w-0 flex-1 leading-tight" style={{ textShadow: "0 1px 2px rgb(0 0 0 / 0.5)" }}>
+        <div className="truncate text-[13px] font-semibold">{media.title || t("media.notPlaying")}</div>
+        <div className="truncate text-[11.5px]" style={{ color: "rgb(255 255 255 / 0.6)" }}>{media.artist}</div>
+      </div>
+      <button className={`${ctrl} h-7 w-7`} disabled={!media.canPrevious} onClick={() => run("previous")} aria-label={t("common.previous")}>
+        <SkipBack size={15} fill="currentColor" />
+      </button>
+      <button className={`${ctrl} h-9 w-9`} style={{ background: "#fff", color: "#111" }} onClick={() => run("toggle")} aria-label={playing ? t("common.pause") : t("common.play")}>
+        {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="translate-x-[1px]" />}
+      </button>
+      <button className={`${ctrl} h-7 w-7`} disabled={!media.canNext} onClick={() => run("next")} aria-label={t("common.next")}>
+        <SkipForward size={15} fill="currentColor" />
+      </button>
+      <button
+        className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full border-none p-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+        style={{ background: "rgb(255 255 255 / 0.18)", color: "#fff" }}
+        onClick={attach}
+        aria-label={t("media.attach")}
+        title={t("media.attach")}
+      >
+        <X size={10} strokeWidth={2.8} />
+      </button>
+    </div>
+  );
+}
 
 function sourceName(aumid: string): string {
   const base = aumid.split("!").pop() ?? aumid;
@@ -174,8 +312,21 @@ export function MediaController({ span }: WidgetProps) {
   const { onWheel, badge } = useSourceVolume(media, setError);
   const playing = media.status === "Playing";
   const idle = !media.available || !media.title;
-  // Artwork is a one-click path to Liner: focus it when it is the source, launch it when idle.
-  const artOpensLiner = !preview && (media.isLiner || idle);
+  // Idle: the artwork launches Liner. Playing: a click on the tile opens the large-cover flyout.
+  const artOpensLiner = !preview && idle;
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const toggle = preview ? undefined : () => setOpen((o) => !o);
+  const [detached, setDetached] = useDetached();
+  const detach = () => {
+    setOpen(false);
+    setDetached(true);
+    void ipc.openWindow("mini-player").catch((e) => setError(errorMessage(e)));
+  };
+  // Pulled out of the bar (DockContainer « tear » drag).
+  const detachRef = useRef(detach);
+  detachRef.current = detach;
+  useEffect(() => (preview ? undefined : subscribe("miniplayer:detach", () => detachRef.current())), [preview]);
 
   const run = (action: "toggle" | "next" | "previous") => {
     if (preview) return;
@@ -215,6 +366,9 @@ export function MediaController({ span }: WidgetProps) {
     </div>
   );
 
+  // Detached: the tile lives in its floating window, not in the dock.
+  if (detached) return null;
+
   if (idle) {
     return (
       <WidgetCard span={span} padded={false} className="pl-1 pr-2">
@@ -251,7 +405,7 @@ export function MediaController({ span }: WidgetProps) {
   const state = playing ? t("media.playing") : t("media.paused");
   const transport = (
     <>
-      {span === "3x1" && (
+      {span !== "1x1" && (
         <button
           className="lb-icon-btn pointer-events-auto h-6 w-6 shrink-0"
           disabled={!media.canPrevious}
@@ -293,9 +447,39 @@ export function MediaController({ span }: WidgetProps) {
   const seekBar = span !== "1x1" && media.canSeek && media.durationMs > 0 && <SeekBar media={media} onError={setError} />;
   const title = error ?? `${media.title} — ${secondLine} · ${state}\n${t("media.wheelHint")}`;
 
+  const flyout = (
+    <Popover anchor={cardRef} open={open} onClose={() => setOpen(false)} width={280} testId="media-flyout">
+      <div className="mb-3 flex aspect-square w-full items-center justify-center overflow-hidden rounded-[12px]" style={{ background: "var(--lb-card-hover)" }}>
+        {media.thumbnail ? <img src={media.thumbnail} alt="" className="h-full w-full object-cover" draggable={false} /> : <Music size={48} className="lb-muted" />}
+      </div>
+      <div className="truncate font-semibold">{media.title}</div>
+      <div className="mb-3 truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>{secondLine}</div>
+      <div className="flex items-center justify-center gap-4">
+        <button className="lb-icon-btn lb-focus h-9 w-9" disabled={!media.canPrevious} onClick={() => run("previous")} aria-label={t("common.previous")}>
+          <SkipBack size={18} fill="currentColor" />
+        </button>
+        <button className="lb-icon-btn lb-focus h-11 w-11" style={{ background: "var(--lb-accent)", color: "#fff" }} onClick={() => run("toggle")} aria-label={playing ? t("common.pause") : t("common.play")}>
+          {playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" className="translate-x-[1px]" />}
+        </button>
+        <button className="lb-icon-btn lb-focus h-9 w-9" disabled={!media.canNext} onClick={() => run("next")} aria-label={t("common.next")}>
+          <SkipForward size={18} fill="currentColor" />
+        </button>
+      </div>
+      {media.isLiner && (
+        <button className="lb-icon-btn lb-focus mt-3 h-8 w-full text-[12px] font-semibold" style={{ background: "var(--lb-track)" }} onClick={openLiner}>
+          {t("media.showLiner")}
+        </button>
+      )}
+      <button className="lb-icon-btn lb-focus mt-2 flex h-8 w-full items-center justify-center gap-1.5 text-[12px] font-semibold" style={{ background: "var(--lb-track)" }} onClick={detach}>
+        <PictureInPicture2 size={13} strokeWidth={2.4} /> {t("media.detach")}
+      </button>
+    </Popover>
+  );
+
   if (media.thumbnail) {
     return (
-      <WidgetCard span={span} title={title} onWheel={onWheel} padded={false} className="lb-media-cover pl-3 pr-2">
+      <>
+      <WidgetCard span={span} title={title} onWheel={onWheel} onClick={toggle} cardRef={cardRef} padded={false} className="lb-media-cover cursor-pointer pl-3 pr-2">
         <CoverArt src={media.thumbnail} />
         <div aria-hidden className="lb-cover-scrim" />
         {artOpensLiner && (
@@ -317,11 +501,14 @@ export function MediaController({ span }: WidgetProps) {
         {seekBar}
         <VolumeBadge badge={badge} />
       </WidgetCard>
+      {flyout}
+      </>
     );
   }
 
   return (
-    <WidgetCard span={span} title={title} onWheel={onWheel} padded={false} className="pl-1 pr-2">
+    <>
+    <WidgetCard span={span} title={title} onWheel={onWheel} onClick={toggle} cardRef={cardRef} padded={false} className="cursor-pointer pl-1 pr-2">
       <div className="flex h-full w-full items-center gap-2">
         {art}
         {meta}
@@ -330,5 +517,7 @@ export function MediaController({ span }: WidgetProps) {
       {seekBar}
       <VolumeBadge badge={badge} />
     </WidgetCard>
+    {flyout}
+    </>
   );
 }

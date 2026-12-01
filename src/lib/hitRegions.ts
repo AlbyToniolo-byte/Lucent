@@ -16,27 +16,27 @@ let started = false;
 
 function flush(): void {
   frame = 0;
-  const dpr = window.devicePixelRatio || 1;
+  // CSS px: the backend maps them with the window's real client width, so a stale or zoomed
+  // devicePixelRatio (dock moved to a screen with another scale) can no longer shift the right side.
   const rects: HitRect[] = [];
   for (const el of elements) {
     if (!el.isConnected) continue;
     const r = el.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) continue;
-    rects.push([
-      Math.floor(r.left * dpr) - 1,
-      Math.floor(r.top * dpr) - 1,
-      Math.ceil(r.width * dpr) + 2,
-      Math.ceil(r.height * dpr) + 2,
-    ]);
+    rects.push([r.left, r.top, r.width, r.height]);
   }
   const capture = captureCount > 0;
   const active = document.activeElement;
-  const typing = document.hasFocus() && (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement);
+  // Only fields you type in hold the dock: a file / checkbox / colour input keeps focus after use (the image
+  // frame's file picker did) and would keep an auto-hiding dock shown forever.
+  const textInput = active instanceof HTMLInputElement && !["file", "checkbox", "radio", "button", "submit", "range", "color"].includes(active.type);
+  const typing = document.hasFocus() && (textInput || active instanceof HTMLTextAreaElement);
   const hold = capture || typing || [...holdElements].some((el) => el.isConnected);
-  const key = JSON.stringify([rects, capture, hold]);
+  const cssWidth = window.innerWidth;
+  const key = JSON.stringify([rects, capture, hold, cssWidth]);
   if (key === lastSent) return;
   lastSent = key;
-  void ipc.setHitRegions(rects, capture, hold).catch(() => {
+  void ipc.setHitRegions(rects, capture, hold, cssWidth).catch(() => {
     lastSent = "";
   });
 }
@@ -49,7 +49,8 @@ function ensureStarted(): void {
   if (started) return;
   started = true;
   // Catch CSS transitions / layout shifts that no observer reports.
-  window.setInterval(scheduleHitFlush, 250);
+  // Not while the dock is slid away (DataHub sets data-hidden): nothing is interactive then.
+  window.setInterval(() => document.documentElement.dataset.hidden !== "true" && scheduleHitFlush(), 250);
   window.addEventListener("resize", scheduleHitFlush);
   window.addEventListener("focusin", scheduleHitFlush);
   window.addEventListener("focusout", scheduleHitFlush);
