@@ -40,8 +40,11 @@ import {
   Volume2,
   ChevronUp,
   MoonStar,
+  Images,
+  Usb,
 } from "lucide-react";
 import type { I18n } from "../i18n";
+import { smartFilter } from "../lib/smartSearch";
 import type { LayoutItem, Span, WidgetCategory, WidgetDefinition } from "../types/winglass";
 import { ChatGptWidget, ClaudeWidget, DeepSeekWidget, GeminiWidget, GlmWidget, GrokWidget } from "./AiUsageWidgets";
 import { CalendarWidget } from "./CalendarWidget";
@@ -82,6 +85,8 @@ import { BrightnessWidget } from "./BrightnessWidget";
 import { ClipboardWidget } from "./ClipboardWidget";
 import { MicrophoneWidget, RecentFilesWidget } from "./ActivityWidgets";
 import { DayTimelineWidget, SunWidget } from "./DayWidgets";
+import { MediaFrameWidget } from "./MediaFrameWidget";
+import { UsbEjectWidget } from "./UsbEjectWidget";
 
 const S1: Span[] = ["1x1"];
 const S12: Span[] = ["1x1", "2x1"];
@@ -98,6 +103,7 @@ export const WIDGETS: WidgetDefinition[] = [
   { id: "deepseek", name: "DeepSeek", description: "API balance against your budget", category: "AI", sizes: S123, defaultSize: "2x1", icon: Bot, keywords: ["balance", "credits"], providerId: "deepseek", component: DeepSeekWidget },
   { id: "glm", name: "GLM", description: "Z.ai coding plan 5-hour & MCP quota", category: "AI", sizes: S123, defaultSize: "2x1", icon: Bot, keywords: ["zhipu", "z.ai", "quota"], providerId: "glm", component: GlmWidget },
 
+  { id: "media-frame", name: "Image Frame", description: "Your GIF, WebP or picture in a glass frame, like an AIO cooler screen", category: "Media", sizes: ["auto"], defaultSize: "auto", icon: Images, keywords: ["gif", "image", "photo", "webp", "aio", "cadre", "picture", "loop"], component: MediaFrameWidget },
   { id: "media", name: "Now Playing", description: "Album art and playback controls for any app", category: "Media", sizes: S123, defaultSize: "2x1", icon: Music, keywords: ["music", "spotify", "smtc", "player"], component: MediaController },
 
   { id: "screen-time", name: "Screen Time", description: "Foreground time today with hourly bars", category: "Productivity", sizes: S123, defaultSize: "2x1", icon: Hourglass, keywords: ["usage", "focus", "apps", "domains"], component: ScreenTimeWidget },
@@ -135,6 +141,7 @@ export const WIDGETS: WidgetDefinition[] = [
   { id: "battery", name: "Battery", description: "Charge level and charging state", category: "System", sizes: S12, defaultSize: "1x1", icon: BatteryFull, keywords: ["power", "charge"], component: BatteryWidget },
   { id: "storage", name: "Free Storage", description: "Free space on the system drive", category: "System", sizes: S12, defaultSize: "1x1", icon: HardDrive, keywords: ["disk", "space", "drive"], component: StorageWidget },
   { id: "hidden-tray", name: "Hidden Icons", description: "The ^ chevron: background tray apps (Riot, Discord, AMD…) in a popup", category: "System", sizes: ["auto"], defaultSize: "auto", icon: ChevronUp, keywords: ["tray", "notification area", "systray", "background", "icônes cachées", "zone de notification", "riot", "discord"], component: HiddenTrayButton },
+  { id: "usb", name: "USB Eject", description: "Removable and external drives with one-click safe removal", category: "System", sizes: ["auto"], defaultSize: "auto", icon: Usb, keywords: ["usb", "eject", "éjecter", "clé", "drive", "safely remove", "retirer"], component: UsbEjectWidget },
   { id: "brightness", name: "Brightness", description: "Screen brightness: laptop panel and DDC/CI monitors", category: "System", sizes: S12, defaultSize: "1x1", icon: SunMedium, keywords: ["luminosité", "écran", "display", "monitor", "ddc", "backlight"], component: BrightnessWidget },
   { id: "volume", name: "Volume", description: "System volume, mute and output device", category: "System", sizes: S12, defaultSize: "1x1", icon: Volume2, keywords: ["sound", "audio", "speaker", "mute", "son", "haut-parleur", "sourdine"], component: VolumeWidget },
   { id: "keyboard", name: "Keyboard Layout", description: "Active input language (ENG / FRA)", category: "System", sizes: S1, defaultSize: "1x1", icon: Keyboard, keywords: ["language", "input", "ime"], component: KeyboardLayoutWidget },
@@ -172,19 +179,12 @@ export function categoryLabel(category: WidgetCategory | "All", i18n: I18n): str
 }
 
 /** Case- and accent-insensitive ("meteo" finds "Météo"). */
-function fold(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-}
-
 /** Matches the localized name / description / category as well as the English ones and keywords. */
 export function searchWidgets(query: string, category: WidgetCategory | "All", i18n: I18n): WidgetDefinition[] {
-  const q = fold(query.trim());
-  return WIDGETS.filter((w) => {
-    if (category !== "All" && w.category !== category) return false;
-    if (!q) return true;
-    const haystack = [widgetName(w, i18n), widgetDescription(w, i18n), categoryLabel(w.category, i18n), w.name, w.description, w.category, ...w.keywords];
-    return haystack.some((s) => fold(s).includes(q));
-  });
+  const inCategory = WIDGETS.filter((w) => category === "All" || w.category === category);
+  if (!query.trim()) return inCategory;
+  // Synonyms, typos, any word order (lib/smartSearch); English names / keywords always searchable too.
+  return smartFilter(inCategory, query, (w) => [widgetName(w, i18n), widgetDescription(w, i18n), categoryLabel(w.category, i18n), w.name, w.description, w.category, ...w.keywords]);
 }
 
 export function newInstance(widgetId: string, span?: Span): LayoutItem {

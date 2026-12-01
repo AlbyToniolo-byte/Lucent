@@ -56,8 +56,8 @@ fn emergency_restore(app: &AppHandle) {
     let lang = Lang::parse(&settings.language);
     let _ = app.emit("settings:changed", &settings);
     window_manager::relayout_and_broadcast(app);
-    let _ = app.emit(
-        "toast:push",
+    window_manager::push_toast(
+        app,
         serde_json::json!({
             "id": "emergency-restore",
             "title": tr(lang, Text::ToastTaskbarRestored),
@@ -157,6 +157,11 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState { db, settings: RwLock::new(settings) })
+        // Image-frame widget files (read-only, our own file names only).
+        .register_asynchronous_uri_scheme_protocol("wgmedia", |_ctx, request, responder| {
+            let path = request.uri().path().to_string();
+            std::thread::spawn(move || responder.respond(storage::media::response(&path)));
+        })
         .register_asynchronous_uri_scheme_protocol("glass", |_ctx, request, responder| {
             let panel = request.uri().query().is_some_and(|q| q.split('&').any(|p| p == "panel=1"));
             responder.respond(graphics::capture_response(panel));
@@ -173,8 +178,14 @@ pub fn run() {
             commands::restore_taskbar_and_quit,
             commands::open_window,
             commands::close_window,
+            commands::push_toast,
+            commands::toast_take_pending,
+            commands::toast_idle,
+            commands::set_telemetry_demand,
             commands::set_glass_rect,
             commands::get_glass_status,
+            commands::user_display_name,
+            commands::set_menu_backdrop,
             commands::list_apps,
             commands::pin_app,
             commands::unpin_app,
@@ -246,6 +257,10 @@ pub fn run() {
             commands::recent_files,
             commands::open_recent,
             commands::sun_times,
+            commands::usb_drives,
+            commands::usb_eject,
+            commands::media_frame_save,
+            commands::media_frame_delete,
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } => {
@@ -259,6 +274,7 @@ pub fn run() {
             }
             // Settings refracts the desktop behind it: the capture follows the window.
             WindowEvent::Moved(_) | WindowEvent::Resized(_) if window.label() == "settings" => window_manager::track_panel(window),
+            WindowEvent::Destroyed if window.label() == "toast" => window_manager::on_toast_destroyed(window.app_handle()),
             WindowEvent::Destroyed => {
                 if window_manager::modal_spec(window.label(), Lang::Fr).is_some() {
                     window_manager::on_modal_destroyed(window.label());
@@ -273,22 +289,17 @@ pub fn run() {
             taskbar::apply(TaskbarMode::parse(&settings.taskbar_mode));
 
             window_manager::layout_windows(&handle);
-            for label in ["dock", "toast"] {
-                if let Some(window) = handle.get_webview_window(label) {
-                    // Shown by `overlay_ready` once the webview painted.
-                    window_manager::prepare_overlay(&window);
-                }
+            // The toast window is created by the first toast (`window_manager::push_toast`).
+            if let Some(window) = handle.get_webview_window("dock") {
+                // Shown by `overlay_ready` once the webview painted.
+                window_manager::prepare_overlay(&window);
             }
             // Fallback: never leave the user without a dock if the frontend fails to report.
             let ready_handle = handle.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_secs(30));
                 let h = ready_handle.clone();
-                let _ = ready_handle.run_on_main_thread(move || {
-                    for label in ["dock", "toast"] {
-                        window_manager::mark_overlay_ready(&h, label);
-                    }
-                });
+                let _ = ready_handle.run_on_main_thread(move || window_manager::mark_overlay_ready(&h, "dock"));
             });
 
             let sentinel_handle = handle.clone();
@@ -300,6 +311,9 @@ pub fn run() {
                 }
                 SentinelEvent::CloseRequested => restore_and_quit(&sentinel_handle, "WM_CLOSE on the sentinel (graceful taskkill)"),
                 SentinelEvent::TaskbarRecreated => taskbar::reapply(),
+                SentinelEvent::DevicesChanged => {
+                    let _ = sentinel_handle.emit_to("dock", "usb:changed", ());
+                }
                 SentinelEvent::ForegroundChanged(hwnd) => {
                     // Alt+Tab / Win key out of a fullscreen game: re-evaluate the dock right now.
                     window_manager::notify_foreground_changed();
@@ -309,6 +323,7 @@ pub fn run() {
 
             win32::genie::set_style(&settings.window_animation_style);
             win32::genie::set_title_bar_hook(settings.macos_window_animation);
+            win32::os::set_eco_setting(settings.eco_mode);
             window_manager::start_hit_testing();
             window_manager::start_fullscreen_watch(handle.clone());
             updater::start(handle.clone());
