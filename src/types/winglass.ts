@@ -247,6 +247,7 @@ export type ProviderId =
   | "instagram"
   | "tiktok"
   | "github"
+  | "steam"
   | "leetcode"
   | "api_counter"
   | "weather"
@@ -310,6 +311,21 @@ export interface GithubData {
   total: number;
   notifications: number;
   notificationsMore: boolean;
+}
+
+export interface SteamFriend {
+  /** SteamID64. */
+  id: string;
+  name: string;
+  avatar: string;
+  state: "online" | "busy" | "away" | "offline";
+  /** Game being played, if any. */
+  game: string | null;
+}
+
+/** Every friend: in game first, then online, away / busy, offline; by name within each group. */
+export interface SteamData {
+  friends: SteamFriend[];
 }
 
 export interface LeetcodeData {

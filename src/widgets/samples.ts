@@ -6,6 +6,7 @@ import type {
   ApiCounterData,
   CalendarData,
   GithubData,
+  SteamData,
   GmailData,
   LeetcodeData,
   MediaState,
@@ -90,6 +91,15 @@ export const SAMPLE_PROVIDER_DATA: Partial<Record<ProviderId, unknown>> = {
     notifications: 7,
     notificationsMore: false,
   } satisfies GithubData,
+  steam: {
+    friends: [
+      { id: "1", name: "Marco", avatar: "", state: "online", game: "Elden Ring" },
+      { id: "2", name: "Giulia", avatar: "", state: "online", game: "Counter-Strike 2" },
+      { id: "3", name: "Luca", avatar: "", state: "online", game: null },
+      { id: "4", name: "Sara", avatar: "", state: "away", game: null },
+      { id: "5", name: "Paolo", avatar: "", state: "offline", game: null },
+    ],
+  } satisfies SteamData,
   leetcode: { username: "winglass", solved: 412, easy: 160, medium: 210, hard: 42, streak: 14, maxStreak: 61 } satisfies LeetcodeData,
   api_counter: { value: 128_400, deltaToday: 2314, label: "API calls" } satisfies ApiCounterData,
   weather: {

@@ -730,6 +730,7 @@ const OTHER_ACCOUNTS: AccountSpec[] = [
   { id: "youtube", name: "YouTube", fields: [{ name: "youtube_api_key", label: "account.youtube.key" }] },
   { id: "instagram", name: "Instagram", fields: [{ name: "instagram_access_token", label: "account.instagram.token" }] },
   { id: "github", name: "GitHub", fields: [{ name: "github_token", label: "account.github.token" }] },
+  { id: "steam", name: "Steam", fields: [{ name: "steam_api_key", label: "account.steam.key" }, { name: "steam_id", label: "account.steam.id", hint: "7656119…" }] },
 ];
 
 /** Tapo LED strip (local network, no provider polling): plain secret fields, no brand card. */
