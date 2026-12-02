@@ -1,7 +1,10 @@
 name: release
+# A merge to master that bumps the version (tauri.conf.json) publishes v<version>:
+# the tag and the release are created here, so nobody has to push a tag by hand.
 on:
   push:
-    tags: ["v*"]
+    branches: [master]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -10,26 +13,41 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 } # full history and tags, for the release notes
-      - uses: actions/setup-node@v5
-        with: { node-version: 22 }
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: swatinem/rust-cache@v2
-        with: { workspaces: src-tauri }
-      - run: npm ci
-      # Release notes: commit subjects since the previous tag.
-      - id: notes
+      - id: ver
         shell: bash
         run: |
-          prev=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          v=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "v$v is already released: nothing to do."
+          fi
+      - if: steps.ver.outputs.skip != 'true'
+        uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - if: steps.ver.outputs.skip != 'true'
+        uses: dtolnay/rust-toolchain@stable
+      - if: steps.ver.outputs.skip != 'true'
+        uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - if: steps.ver.outputs.skip != 'true'
+        run: npm ci
+      # Release notes: commit subjects since the previous release tag.
+      - id: notes
+        if: steps.ver.outputs.skip != 'true'
+        shell: bash
+        run: |
+          prev=$(git describe --tags --abbrev=0 HEAD 2>/dev/null || true)
           { echo 'body<<NOTES_EOF'; git log --no-merges --format='- %s' -n 60 ${prev:+$prev..}HEAD; echo NOTES_EOF; } >> "$GITHUB_OUTPUT"
-      - uses: tauri-apps/tauri-action@v0
+      - if: steps.ver.outputs.skip != 'true'
+        uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: WinGlass ${{ github.ref_name }}
+          tagName: ${{ steps.ver.outputs.tag }}
+          releaseName: WinGlass ${{ steps.ver.outputs.tag }}
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           includeUpdaterJson: true
