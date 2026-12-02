@@ -189,6 +189,7 @@ pub fn run() {
             commands::list_apps,
             commands::pin_app,
             commands::unpin_app,
+            commands::reorder_pins,
             commands::get_app_icon,
             commands::activate_window,
             commands::launch_app,

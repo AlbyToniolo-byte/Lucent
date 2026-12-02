@@ -93,10 +93,13 @@ export const ipc = {
   getAppWindowPreviews: (appId: string) => invoke<WindowPreview[]>("get_app_window_previews", { appId }),
   focusAppWindow: (hwnd: number) => invoke<void>("focus_app_window", { hwnd }),
   closeAppWindow: (hwnd: number) => invoke<void>("close_app_window", { hwnd }),
-  launchApp: (path: string) => invoke<void>("launch_app", { path }),
+  /** `newWindow`: start another instance even if the app is running (else its window is surfaced). */
+  launchApp: (path: string, newWindow = false) => invoke<void>("launch_app", { path, newWindow }),
   openFilesWith: (path: string, files: string[]) => invoke<void>("open_files_with", { path, files }),
   pinApp: (target: string, name: string, iconKey: string) => invoke<void>("pin_app", { target, name, iconKey }),
   unpinApp: (target: string) => invoke<void>("unpin_app", { target }),
+  /** Saves the dock order of the pins (their targets, first to last). */
+  reorderPins: (targets: string[]) => invoke<void>("reorder_pins", { targets }),
   openTarget: (target: string) => invoke<void>("open_target", { target }),
   searchInstalledApps: (query: string) => invoke<AppHit[]>("search_installed_apps", { query }),
 

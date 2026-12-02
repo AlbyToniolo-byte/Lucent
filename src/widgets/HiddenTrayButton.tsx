@@ -249,7 +249,8 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
           setOpen((v) => !v);
         }}
       >
-        <Chevron size={17} strokeWidth={2.2} className="lb-muted" />
+        {/* Open: flipped to point back toward the edge (where the card closes). `rotate` composes with the hover nudge. */}
+        <Chevron size={17} strokeWidth={2.2} className="lb-muted" style={{ rotate: open ? "180deg" : "0deg", transition: "transform 160ms ease, opacity 160ms ease, rotate 220ms ease" }} />
         {error && <span className="absolute right-[5px] top-[6px] h-1.5 w-1.5 rounded-full" style={{ background: "var(--lb-amber)" }} aria-hidden />}
       </button>
       <Popover anchor={anchor} open={open} onClose={closeCardUnlessQuitting} width={CARD_WIDTH} surface={CARD_SURFACE} testId="tray-card">

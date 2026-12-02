@@ -4,6 +4,7 @@
 // Drop files from Explorer on an icon: open them with that app (`open_files_with`).
 // Right-click: Open / close windows · Pin to / Unpin from WinGlass. Order is stable: pins first (their saved
 // order), then unpinned apps in launch order (backend `LAUNCH_ORDER`); focus only moves the indicator.
+// Drag a pinned icon along the strip to reorder the pins (`reorder_pins`); a click without a drag stays a click.
 
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -100,10 +101,17 @@ function AppButton(props: {
   dropTarget: boolean;
   /** Bumped each time files are dropped on this icon. */
   dropCount: number;
+  /** Pinned apps only: start a reorder drag (the strip follows the pointer from here). */
+  onDragStart?: (app: AppEntry, e: React.PointerEvent<HTMLButtonElement>) => void;
+  /** Offset (px along the strip) while this icon is being dragged. */
+  dragOffset?: number;
+  /** True right after a drag ended on this icon: its click is swallowed. */
+  consumeDragClick: () => boolean;
 }) {
-  const { app, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, dropTarget, dropCount } = props;
+  const { app, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, dropTarget, dropCount, onDragStart, dragOffset, consumeDragClick } = props;
   const { t } = useI18n();
   const icon = useIcon(app.iconKey);
+  const vertical = useHub((s) => s.position === "left" || s.position === "right");
   const [menu, setMenu] = useState(false);
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
   const ref = useRef<HTMLButtonElement | null>(null);
@@ -122,14 +130,15 @@ function AppButton(props: {
   }, [dropCount]);
 
   const launching = useRef(false);
-  const launch = () => {
+  /** `newWindow`: « New window » / middle-click start another instance of a running app. */
+  const launch = (newWindow = false) => {
     const target = app.pinnedPath ?? app.exePath;
     // One launch in flight per icon: repeated clicks on a slow app no longer stack launch threads.
     if (!target || launching.current) return;
     launching.current = true;
     bounce();
     ipc
-      .launchApp(target)
+      .launchApp(target, newWindow)
       .catch((e) => {
         setBouncing(false);
         onError(errorMessage(e));
@@ -151,6 +160,7 @@ function AppButton(props: {
       .catch((e) => onError(errorMessage(e)));
 
   const click = () => {
+    if (consumeDragClick()) return;
     onDismissPreview();
     if (!running) return launch();
     if (app.windows.length === 1) return activate(app.windows[0].hwnd);
@@ -159,7 +169,7 @@ function AppButton(props: {
 
   const pinned = app.pinnedPath !== null;
   const ctxItems: MenuItem[] = [
-    { id: "open", label: running ? t("apps.newWindow") : t("apps.open"), icon: AppWindowIcon, disabled: !(app.pinnedPath ?? app.exePath), onSelect: launch },
+    { id: "open", label: running ? t("apps.newWindow") : t("apps.open"), icon: AppWindowIcon, disabled: !(app.pinnedPath ?? app.exePath), onSelect: () => launch(running) },
     ...(running
       ? [{
           id: "close",
@@ -188,8 +198,18 @@ function AppButton(props: {
         data-mag-label={app.name}
         data-app-id={app.id}
         className="lb-icon-btn lb-focus relative flex h-full shrink-0 flex-col items-center justify-center rounded-[12px]"
-        style={{ width: "calc(var(--lb-icon) + 12px)" }}
+        style={{
+          width: "calc(var(--lb-icon) + 12px)",
+          // `translate`, not `transform`: it composes with the magnification's own transforms.
+          ...(dragOffset !== undefined && { translate: vertical ? `0 ${dragOffset}px` : `${dragOffset}px 0`, zIndex: 2, cursor: "grabbing" }),
+        }}
         title={app.windows.length === 1 ? app.windows[0].title : app.name}
+        onPointerDown={(e) => {
+          if (!onDragStart || e.button !== 0) return;
+          // Our own reorder: not the dock's widget drag / edge snap.
+          e.stopPropagation();
+          onDragStart(app, e);
+        }}
         onClick={click}
         onPointerEnter={(e) => onHoverStart(app, e.currentTarget)}
         onPointerLeave={onHoverEnd}
@@ -201,7 +221,7 @@ function AppButton(props: {
           setCtx({ x: e.clientX, y: e.clientY });
         }}
         onAuxClick={(e) => {
-          if (e.button === 1) launch();
+          if (e.button === 1) launch(true);
         }}
       >
         <span
@@ -248,7 +268,7 @@ function AppButton(props: {
             <span className={`truncate ${w.isMinimized ? "lb-muted" : ""}`}>{w.title}</span>
           </button>
         ))}
-        <button className="lb-card mt-1 w-full rounded-lg border-none px-2 py-1.5 text-left lb-muted" onClick={() => { setMenu(false); launch(); }}>
+        <button className="lb-card mt-1 w-full rounded-lg border-none px-2 py-1.5 text-left lb-muted" onClick={() => { setMenu(false); launch(true); }}>
           {t("apps.newWindow")}
         </button>
       </Popover>
@@ -377,11 +397,103 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
     };
   }, [preview, reloadKey]);
 
+  // ------------------------------------------------------------ reorder pinned icons by dragging
+
+  const groupRef = useRef<HTMLDivElement | null>(null);
+  /** `order`: pinned app ids as currently shown; `offset`: the dragged icon's shift from its slot. */
+  const [drag, setDrag] = useState<{ id: string; order: string[]; offset: number } | null>(null);
+  const swallowClick = useRef(false);
+  const consumeDragClick = useCallback(() => {
+    const swallow = swallowClick.current;
+    swallowClick.current = false;
+    return swallow;
+  }, []);
+
+  const startDrag = useCallback(
+    (app: AppEntry, down: React.PointerEvent<HTMLButtonElement>) => {
+      if (preview) return;
+      const axis = (e: { clientX: number; clientY: number }) => (vertical ? e.clientY : e.clientX);
+      const center = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return vertical ? r.top + r.height / 2 : r.left + r.width / 2;
+      };
+      const pinnedIds = appsRef.current.filter((a) => a.pinnedPath !== null).map((a) => a.id);
+      const el = (id: string) => groupRef.current?.querySelector(`[data-app-id="${CSS.escape(id)}"]`) ?? null;
+      const self = el(app.id);
+      if (!self || pinnedIds.length < 2) return;
+      const start = axis(down);
+      const grab = start - center(self);
+      const from = pinnedIds.indexOf(app.id);
+      // Icons share one width: the step between two pins is the slot size.
+      const [e0, e1] = [el(pinnedIds[0]), el(pinnedIds[1])];
+      const slot = e0 && e1 ? center(e1) - center(e0) : 0;
+      let order = pinnedIds;
+      let started = false;
+
+      const move = (e: PointerEvent) => {
+        const p = axis(e);
+        if (!started) {
+          if (Math.abs(p - start) < 6) return;
+          started = true;
+          dismissPreview();
+        }
+        // Slot = the others' centres; the dragged icon goes where the pointer is among them.
+        const others = order.filter((id) => id !== app.id);
+        const index = others.filter((id) => {
+          const o = el(id);
+          return o !== null && center(o) < p - grab;
+        }).length;
+        order = [...others.slice(0, index), app.id, ...others.slice(index)];
+        // Offset from its new slot (independent of when React re-renders), so it stays under the pointer.
+        setDrag({ id: app.id, order, offset: p - start - (index - from) * slot });
+      };
+      const end = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", end);
+        window.removeEventListener("pointercancel", end);
+        if (!started) return;
+        swallowClick.current = true;
+        window.setTimeout(() => (swallowClick.current = false), 0);
+        setDrag(null);
+        if (order.join("\n") === pinnedIds.join("\n")) return;
+        const byId = new Map(appsRef.current.map((a) => [a.id, a]));
+        // Shown at once; the next list from the backend carries the saved order.
+        setApps((list) => [...order.map((id) => byId.get(id)!).filter(Boolean), ...list.filter((a) => a.pinnedPath === null)]);
+        void ipc
+          .reorderPins(order.map((id) => byId.get(id)?.pinnedPath).filter((t): t is string => !!t))
+          .catch((e) => setError(errorMessage(e)))
+          .finally(reload);
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
+    },
+    [preview, vertical, dismissPreview, reload],
+  );
+
+  // While dragging, the pins are shown in the dragged order.
+  const shown = drag
+    ? [...drag.order.map((id) => apps.find((a) => a.id === id)).filter((a): a is AppEntry => !!a), ...apps.filter((a) => !drag.order.includes(a.id))]
+    : apps;
+
   return (
     <div className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>
-      <div data-mag-group="apps" className={`flex items-center gap-[2px] ${vertical ? "w-full flex-col" : "h-full"}`}>
-        {apps.map((app) => (
-          <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} />
+      <div ref={groupRef} data-mag-group="apps" className={`flex items-center gap-[2px] ${vertical ? "w-full flex-col" : "h-full"}`}>
+        {shown.map((app) => (
+          <AppButton
+            key={app.id}
+            app={app}
+            onError={setError}
+            onHoverStart={hoverStart}
+            onHoverEnd={scheduleClose}
+            onDismissPreview={dismissPreview}
+            onChanged={reload}
+            dropTarget={dropId === app.id}
+            dropCount={drops[app.id] ?? 0}
+            onDragStart={app.pinnedPath !== null ? startDrag : undefined}
+            dragOffset={drag?.id === app.id ? drag.offset : undefined}
+            consumeDragClick={consumeDragClick}
+          />
         ))}
         {apps.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
       </div>

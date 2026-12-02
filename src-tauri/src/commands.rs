@@ -264,6 +264,19 @@ pub fn unpin_app(state: State<'_, AppState>, target: String) -> Result<(), Strin
     save_pins(&state, pins)
 }
 
+/// `pins` in the order of `targets` (dragged in the dock). Pins it does not name keep their relative
+/// order after the named ones, unknown targets are ignored: a stale list never drops a pin.
+fn reordered(mut pins: Vec<apps_enum::Pin>, targets: &[String]) -> Vec<apps_enum::Pin> {
+    let rank = |p: &apps_enum::Pin| targets.iter().position(|t| *t == p.target).unwrap_or(usize::MAX);
+    pins.sort_by_key(rank); // stable: unnamed pins keep their order
+    pins
+}
+
+#[tauri::command]
+pub fn reorder_pins(state: State<'_, AppState>, targets: Vec<String>) -> Result<(), String> {
+    save_pins(&state, reordered(apps_enum::pins(), &targets))
+}
+
 #[tauri::command]
 pub async fn get_app_icon(key: String) -> Result<Option<String>, String> {
     blocking(move || Ok(apps_enum::icon_data_url(&key))).await
@@ -284,9 +297,10 @@ pub fn activate_window(hwnd: i64, icon: Option<[i32; 4]>) -> Result<(), String> 
     apps_enum::activate_window(hwnd, icon)
 }
 
+/// `new_window` (« New window », middle-click): start another instance even when the app is running.
 #[tauri::command]
-pub async fn launch_app(path: String) -> Result<(), String> {
-    blocking(move || launch_checked(&path)).await
+pub async fn launch_app(path: String, new_window: Option<bool>) -> Result<(), String> {
+    blocking(move || launch_checked(&path, new_window.unwrap_or(false))).await
 }
 
 /// Files dragged from Explorer onto a dock app icon: open them with that app.
@@ -308,9 +322,9 @@ pub async fn open_files_with(path: String, files: Vec<String>) -> Result<(), Str
     .await
 }
 
-fn launch_checked(path: &str) -> Result<(), String> {
+fn launch_checked(path: &str, new_window: bool) -> Result<(), String> {
     check_target(path)?;
-    apps_enum::launch(path)
+    apps_enum::launch(path, new_window)
 }
 
 fn check_target(path: &str) -> Result<(), String> {
@@ -860,6 +874,16 @@ pub fn clear_done_todos(state: State<'_, AppState>, list: String) -> Result<Vec<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pins_follow_the_dragged_order_and_none_is_lost() {
+        let pin = |t: &str| apps_enum::Pin { target: t.into(), name: t.into(), icon_key: String::new(), exe: None };
+        let targets = |p: Vec<apps_enum::Pin>| p.into_iter().map(|p| p.target).collect::<Vec<_>>();
+        let pins = vec![pin("a"), pin("b"), pin("c"), pin("d")];
+        assert_eq!(targets(reordered(pins.clone(), &["c".into(), "a".into(), "b".into(), "d".into()])), ["c", "a", "b", "d"]);
+        // A stale list (a pin added meanwhile, one removed): nothing dropped, unknown names ignored.
+        assert_eq!(targets(reordered(pins, &["d".into(), "gone".into(), "b".into()])), ["d", "b", "a", "c"]);
+    }
 
     #[test]
     fn volume_widget_is_added_once_before_the_clock() {
