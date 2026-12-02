@@ -98,6 +98,8 @@ export interface Settings {
   fullscreenDwellReveal: boolean;
   /** « Masquer automatiquement le dock »: slides away when the cursor leaves, back at the screen edge. */
   autoHideDock: boolean;
+  /** With auto-hide on, the dock stays shown while the desktop itself is in front. */
+  dockVisibleOnDesktop: boolean;
   /** macOS genie when a dock window minimizes / restores; off = Windows' own animation. */
   macosWindowAnimation: boolean;
   windowAnimationStyle: WindowAnimationStyle;
