@@ -49,7 +49,7 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, settings: Set
     if previous.taskbar_mode != settings.taskbar_mode {
         taskbar::apply(TaskbarMode::parse(&settings.taskbar_mode));
     }
-    if previous.position != settings.position || previous.size != settings.size || previous.monitor != settings.monitor || previous.dock_all_monitors != settings.dock_all_monitors {
+    if previous.position != settings.position || previous.size != settings.size || previous.monitor != settings.monitor || previous.dock_all_monitors != settings.dock_all_monitors || previous.auto_hide_dock != settings.auto_hide_dock {
         window_manager::relayout_and_broadcast(&app);
     }
     if previous.launch_at_login != settings.launch_at_login {

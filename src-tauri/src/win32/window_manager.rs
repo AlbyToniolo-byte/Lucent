@@ -220,7 +220,8 @@ static EXTRA_BUILDING: Lazy<Mutex<Vec<String>>> = Lazy::new(|| Mutex::new(Vec::n
 /// One extra dock per monitor other than the main dock's (same layout, same edge). Extra docks show the
 /// theme's flat surface (the live glass capture follows the main dock only) and do not auto-hide.
 fn sync_extra_docks(app: &AppHandle, settings: &crate::storage::settings::Settings, main: &tauri::Monitor, edge: DockEdge, dock_h: f64) {
-    let others: Vec<tauri::Monitor> = if settings.dock_all_monitors {
+    // With auto-hide the one dock already follows the cursor to whichever screen's edge it touches.
+    let others: Vec<tauri::Monitor> = if settings.dock_all_monitors && !settings.auto_hide_dock {
         app.available_monitors().unwrap_or_default().into_iter().filter(|m| m.name() != main.name()).collect()
     } else {
         Vec::new()
