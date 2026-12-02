@@ -554,6 +554,28 @@ export interface SunTimes {
 }
 
 /** A removable or external USB drive (`usb_drives`); `id` is the device to eject. */
+export interface MouseBattery {
+  name: string;
+  percent: number;
+  charging: boolean;
+}
+
+export interface StripState {
+  name: string;
+  on: boolean;
+  brightness: number;
+  hue: number;
+  saturation: number;
+  /** White temperature in kelvin; 0 = a colour (hue / saturation) is shown. */
+  kelvin: number;
+}
+
+export type StripAction =
+  | { kind: "power"; on: boolean }
+  | { kind: "brightness"; value: number }
+  | { kind: "color"; hue: number; saturation: number }
+  | { kind: "white"; kelvin: number };
+
 export interface UsbDrive {
   id: string;
   letter: string;

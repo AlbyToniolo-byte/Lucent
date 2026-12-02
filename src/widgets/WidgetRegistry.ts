@@ -42,6 +42,8 @@ import {
   MoonStar,
   Images,
   Usb,
+  Lightbulb,
+  Mouse,
 } from "lucide-react";
 import type { I18n } from "../i18n";
 import { smartFilter } from "../lib/smartSearch";
@@ -87,6 +89,7 @@ import { MicrophoneWidget, RecentFilesWidget } from "./ActivityWidgets";
 import { DayTimelineWidget, SunWidget } from "./DayWidgets";
 import { MediaFrameWidget } from "./MediaFrameWidget";
 import { UsbEjectWidget } from "./UsbEjectWidget";
+import { MouseBatteryWidget, TapoStripWidget } from "./DeviceWidgets";
 
 const S1: Span[] = ["1x1"];
 const S12: Span[] = ["1x1", "2x1"];
@@ -141,6 +144,8 @@ export const WIDGETS: WidgetDefinition[] = [
   { id: "battery", name: "Battery", description: "Charge level and charging state", category: "System", sizes: S12, defaultSize: "1x1", icon: BatteryFull, keywords: ["power", "charge"], component: BatteryWidget },
   { id: "storage", name: "Free Storage", description: "Free space on the system drive", category: "System", sizes: S12, defaultSize: "1x1", icon: HardDrive, keywords: ["disk", "space", "drive"], component: StorageWidget },
   { id: "hidden-tray", name: "Hidden Icons", description: "The ^ chevron: background tray apps (Riot, Discord, AMD…) in a popup", category: "System", sizes: ["auto"], defaultSize: "auto", icon: ChevronUp, keywords: ["tray", "notification area", "systray", "background", "icônes cachées", "zone de notification", "riot", "discord"], component: HiddenTrayButton },
+  { id: "razer-mouse", name: "Razer Mouse", description: "Battery of a wireless Razer mouse, without Synapse", category: "System", sizes: S12, defaultSize: "1x1", icon: Mouse, keywords: ["razer", "mouse", "souris", "battery", "batteria", "deathadder"], component: MouseBatteryWidget },
+  { id: "tapo-strip", name: "Tapo LED Strip", description: "Power, colour and brightness of a Tapo L900 strip", category: "System", sizes: S12, defaultSize: "1x1", icon: Lightbulb, keywords: ["tapo", "led", "strip", "ruban", "light", "luce", "l900", "rgb"], component: TapoStripWidget },
   { id: "usb", name: "USB Eject", description: "Removable and external drives with one-click safe removal", category: "System", sizes: ["auto"], defaultSize: "auto", icon: Usb, keywords: ["usb", "eject", "éjecter", "clé", "drive", "safely remove", "retirer"], component: UsbEjectWidget },
   { id: "brightness", name: "Brightness", description: "Screen brightness: laptop panel and DDC/CI monitors", category: "System", sizes: S12, defaultSize: "1x1", icon: SunMedium, keywords: ["luminosité", "écran", "display", "monitor", "ddc", "backlight"], component: BrightnessWidget },
   { id: "volume", name: "Volume", description: "System volume, mute and output device", category: "System", sizes: S12, defaultSize: "1x1", icon: Volume2, keywords: ["sound", "audio", "speaker", "mute", "son", "haut-parleur", "sourdine"], component: VolumeWidget },

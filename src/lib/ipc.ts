@@ -35,6 +35,9 @@ import type {
   Todo,
   ToastSpec,
   WindowPreview,
+  MouseBattery,
+  StripAction,
+  StripState,
 } from "../types/winglass";
 
 export type HitRect = [number, number, number, number];
@@ -163,6 +166,9 @@ export const ipc = {
   clearDoneTodos: (list: string) => invoke<Todo[]>("clear_done_todos", { list }),
   usbDrives: () => invoke<UsbDrive[]>("usb_drives"),
   usbEject: (id: string) => invoke<void>("usb_eject", { id }),
+  mouseBattery: () => invoke<MouseBattery | null>("mouse_battery"),
+  /** No action = just read. Rejects with "unconfigured" until the Tapo account is saved. */
+  tapoStrip: (action?: StripAction) => invoke<StripState>("tapo_strip", { action: action ?? null }),
   /** Raw bytes over IPC (no JSON number array); returns the stored file name. */
   mediaFrameSave: (bytes: Uint8Array, ext: string, replace: string | null) =>
     invoke<string>("media_frame_save", bytes, { headers: { "x-ext": ext, "x-replace": replace ?? "" } }),
