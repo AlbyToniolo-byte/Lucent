@@ -10,6 +10,7 @@ use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RPC_E_CHANGED_MODE, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+use windows::Win32::Graphics::Gdi::{HMONITOR, MONITOR_DEFAULTTONULL, MonitorFromWindow};
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS,
     DeleteDC, DeleteObject, GetDC, GetObjectW, HBITMAP, HGDIOBJ, ReleaseDC, SelectObject,
@@ -259,6 +260,21 @@ unsafe extern "system" fn enum_windows_proc(hwnd: HWND, lparam: LPARAM) -> BOOL 
     }
     out.push(RawWindow { hwnd, title: window_title(hwnd), exe });
     BOOL(1)
+}
+
+unsafe extern "system" fn any_on_monitor_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
+    let monitor = unsafe { &*(lparam.0 as *const HMONITOR) };
+    let found = is_taskbar_window(hwnd)
+        && !unsafe { IsIconic(hwnd) }.as_bool()
+        && window_pid(hwnd) != unsafe { GetCurrentProcessId() }
+        && unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL) } == *monitor;
+    BOOL(!found as i32) // stop at the first one
+}
+
+/// Is any app window (taskbar-eligible, not minimized, not winglass) on `monitor`?
+pub(crate) fn any_app_window_on(monitor: HMONITOR) -> bool {
+    // EnumWindows reports an error when the callback stopped it, i.e. when one was found.
+    unsafe { EnumWindows(Some(any_on_monitor_proc), LPARAM(&monitor as *const HMONITOR as isize)) }.is_err()
 }
 
 pub(crate) fn enumerate_windows() -> Vec<RawWindow> {
