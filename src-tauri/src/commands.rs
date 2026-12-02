@@ -49,7 +49,7 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, settings: Set
     if previous.taskbar_mode != settings.taskbar_mode {
         taskbar::apply(TaskbarMode::parse(&settings.taskbar_mode));
     }
-    if previous.position != settings.position || previous.size != settings.size || previous.monitor != settings.monitor || previous.dock_all_monitors != settings.dock_all_monitors {
+    if previous.position != settings.position || previous.size != settings.size || previous.monitor != settings.monitor || previous.dock_all_monitors != settings.dock_all_monitors || previous.auto_hide_dock != settings.auto_hide_dock {
         window_manager::relayout_and_broadcast(&app);
     }
     if previous.launch_at_login != settings.launch_at_login {
@@ -186,6 +186,11 @@ pub async fn toast_idle(app: AppHandle) {
 /// `rect` = pill bounds in physical px relative to the dock window.
 #[tauri::command]
 pub fn set_glass_rect(window: WebviewWindow, rect: HitRect) -> Result<(), String> {
+    // The capture follows the main dock only: an extra dock's rect (other monitor) made the main glass
+    // refract the wrong screen when it came back from auto-hide.
+    if window.label() != "dock" {
+        return Ok(());
+    }
     let raw = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
     let mut win = RECT::default();
     unsafe { GetWindowRect(HWND(raw as *mut core::ffi::c_void), &mut win) }.map_err(|e| e.to_string())?;

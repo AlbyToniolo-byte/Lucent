@@ -945,7 +945,7 @@ const en = {
   "settings.appsScope": "Apps shown",
   "settings.appsScopeHint": "Only the windows on the dock's screen, or every window",
   "settings.allMonitors": "Dock on every screen",
-  "settings.allMonitorsHint": "Shows the dock on each connected screen, with the same widgets",
+  "settings.allMonitorsHint": "Shows the dock on each connected screen, with the same widgets. With auto-hide, a single dock appears on the screen you point at",
   "settings.appsScope.all": "All screens",
   "settings.appsScope.monitor": "This screen",
   "recipes.title": "Recipes",
@@ -1923,7 +1923,7 @@ const fr: Dictionary = {
   "settings.appsScope": "Applications affichées",
   "settings.appsScopeHint": "Seulement les fenêtres de l'écran du dock, ou toutes",
   "settings.allMonitors": "Dock sur tous les écrans",
-  "settings.allMonitorsHint": "Affiche le dock sur chaque écran branché, avec les mêmes widgets",
+  "settings.allMonitorsHint": "Affiche le dock sur chaque écran branché, avec les mêmes widgets. Avec le masquage automatique, un seul dock apparaît sur l'écran pointé",
   "settings.appsScope.all": "Tous les écrans",
   "settings.appsScope.monitor": "Cet écran",
   "recipes.title": "Recettes",
@@ -2241,6 +2241,7 @@ const pt: PartialDictionary = {
 };
 
 const it: PartialDictionary = {
+  "settings.allMonitorsHint": "Mostra il dock su ogni schermo collegato, con gli stessi widget. Con il nascondi automatico appare un solo dock, sullo schermo dove porti il puntatore",
   "settings.macosWindowAnimation": "Animazione di apertura/chiusura finestre stile macOS",
   "settings.macosWindowAnimationHint": "Effetto genio quando una finestra viene ridotta o ripristinata dal dock. Disattivato: animazione di Windows",
   "switch.on": "Sì",
