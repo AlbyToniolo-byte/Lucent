@@ -76,7 +76,7 @@ export function SteamWidget({ span }: WidgetProps) {
   const subtitle = playing.length === 1 ? playing[0].game! : playing.length > 1 ? t("steam.playing", { count: playing.length }) : online.length ? t("steam.nobodyPlaying") : t("steam.nobody");
   const toggleFavorite = (f: SteamFriend) =>
     save({ ...config, favorites: favorite(f) ? config.favorites.filter((id) => id !== f.id) : [...config.favorites, f.id] });
-  const listed = onlyFav || showOffline ? [...online, ...offline] : online;
+  const listed = showOffline ? [...online, ...offline] : online;
 
   return (
     <>
@@ -145,7 +145,7 @@ export function SteamWidget({ span }: WidgetProps) {
               </button>
             </div>
           ))}
-          {!onlyFav && offline.length > 0 && (
+          {offline.length > 0 && (
             <button type="button" className="lb-row rounded-lg border-none bg-transparent px-2 py-1 text-left lb-faint" style={{ fontSize: "var(--lb-small)" }} onClick={() => setShowOffline((v) => !v)}>
               {showOffline ? t("steam.hideOffline") : t("steam.offline", { count: offline.length })}
             </button>
