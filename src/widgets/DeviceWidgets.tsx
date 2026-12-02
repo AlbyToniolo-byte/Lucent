@@ -8,7 +8,7 @@ import { Popover, WidgetCard } from "../components/ui";
 import { getHub } from "../engine/DataHub";
 import { useI18n, type TranslationKey } from "../i18n";
 import { formatPercent } from "../lib/format";
-import { errorMessage, ipc } from "../lib/ipc";
+import { errorMessage, ipc, subscribe } from "../lib/ipc";
 import { usePreview } from "../lib/hooks";
 import type { MouseBattery, StripAction, StripState, WidgetProps } from "../types/winglass";
 
@@ -53,16 +53,19 @@ export function MouseBatteryWidget({ span, preview: previewProp }: WidgetProps) 
   const status = battery === undefined ? t("common.loading") : battery === null ? t("mouse.noAnswer") : battery.charging ? t("mouse.charging") : battery.name;
 
   return (
-    <WidgetCard span={span} title={battery ? `${battery.name} · ${formatPercent(battery.percent)}` : t("widget.razer-mouse.name")} onClick={() => !busy && load()}>
-      <div className="flex w-full min-w-0 items-center gap-2">
-        <Icon size={18} className="shrink-0" style={{ color }} />
+    <WidgetCard span={span} title={battery ? `${battery.name} · ${formatPercent(battery.percent)}` : t("widget.razer-mouse.name")} onClick={() => !busy && load()} fit="value">
+      <div className={`flex min-w-0 items-center gap-2 ${span === "1x1" ? "" : "w-full"}`}>
+        {span !== "1x1" && <Icon size={16} className="shrink-0" style={{ color }} />}
         <div className="min-w-0 leading-tight">
-          <div className="font-semibold tabular-nums" style={{ fontSize: "var(--lb-large)", color }}>
+          <div className="truncate font-semibold tabular-nums" style={{ color }}>
             {battery ? formatPercent(battery.percent) : "—"}
           </div>
-          <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>
-            {span === "1x1" && battery && !battery.charging ? t("mouse.short") : status}
-          </div>
+          {/* 1x1 is just the percentage; name and state stay in the tooltip. */}
+          {span !== "1x1" && (
+            <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>
+              {status}
+            </div>
+          )}
         </div>
       </div>
     </WidgetCard>
@@ -176,6 +179,8 @@ export function TapoStripWidget({ span, preview: previewProp }: WidgetProps) {
   useEffect(() => {
     if (open) refresh();
   }, [open, refresh]);
+  // Account or IP just saved in Settings: re-read now, not at the next minute.
+  useEffect(() => (preview ? undefined : subscribe("secrets:changed", refresh)), [preview, refresh]);
 
   const onTile = () => {
     if (preview) return;

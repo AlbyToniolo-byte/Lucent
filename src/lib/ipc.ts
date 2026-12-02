@@ -211,6 +211,8 @@ export interface AppEvents {
   "miniplayer:attach": null;
   /** The music tile was pulled out of the bar: detach it into the floating player. */
   "miniplayer:detach": null;
+  /** A secret was saved or removed in Settings › Accounts. */
+  "secrets:changed": null;
 }
 
 export function on<K extends keyof AppEvents>(event: K, handler: (payload: AppEvents[K]) => void): Promise<UnlistenFn> {
