@@ -422,7 +422,6 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
       const self = el(app.id);
       if (!self || pinnedIds.length < 2) return;
       const start = axis(down);
-      const grab = start - center(self);
       const from = pinnedIds.indexOf(app.id);
       // Icons share one width: the step between two pins is the slot size.
       const [e0, e1] = [el(pinnedIds[0]), el(pinnedIds[1])];
@@ -437,12 +436,10 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
           started = true;
           dismissPreview();
         }
-        // Slot = the others' centres; the dragged icon goes where the pointer is among them.
+        // Slot from the distance travelled, not the others' live centres: those move while the
+        // icons swap and magnify, which made the last slot unreachable.
         const others = order.filter((id) => id !== app.id);
-        const index = others.filter((id) => {
-          const o = el(id);
-          return o !== null && center(o) < p - grab;
-        }).length;
+        const index = slot > 0 ? Math.min(others.length, Math.max(0, Math.round(from + (p - start) / slot))) : from;
         order = [...others.slice(0, index), app.id, ...others.slice(index)];
         // Offset from its new slot (independent of when React re-renders), so it stays under the pointer.
         setDrag({ id: app.id, order, offset: p - start - (index - from) * slot });
