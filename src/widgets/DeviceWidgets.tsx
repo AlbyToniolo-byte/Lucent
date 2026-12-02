@@ -37,8 +37,9 @@ export function MouseBatteryWidget({ span, preview: previewProp }: WidgetProps) 
     setBusy(true);
     ipc
       .mouseBattery()
-      .then(setBattery)
-      .catch(() => setBattery(null))
+      // An idle mouse sleeps and stops answering: keep the last reading until it wakes.
+      .then((b) => setBattery((prev) => b ?? prev ?? null))
+      .catch(() => setBattery((prev) => prev ?? null))
       .finally(() => setBusy(false));
   }, [preview]);
 
