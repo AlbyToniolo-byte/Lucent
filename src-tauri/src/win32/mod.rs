@@ -12,6 +12,7 @@ pub mod memory;
 pub mod microphone;
 pub mod os;
 pub mod power;
+pub mod razer;
 pub mod recent;
 pub mod screen_time;
 pub mod sentinel;

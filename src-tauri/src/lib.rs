@@ -259,6 +259,8 @@ pub fn run() {
             commands::sun_times,
             commands::usb_drives,
             commands::usb_eject,
+            commands::mouse_battery,
+            commands::tapo_strip,
             commands::media_frame_save,
             commands::media_frame_delete,
         ])

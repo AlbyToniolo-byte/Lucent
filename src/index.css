@@ -1585,3 +1585,20 @@ html[data-eco="true"] .lb-frame-preset {
 .lb-frame-resize:active::after {
   opacity: 1;
 }
+
+/* Tapo strip: hue slider drawn on its own rainbow track (WebView2 = Chromium). */
+.lb-hue {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+.lb-hue::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 1px 4px rgba(0, 0, 0, 0.4);
+}

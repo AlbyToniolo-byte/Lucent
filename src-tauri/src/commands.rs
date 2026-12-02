@@ -1021,3 +1021,27 @@ pub fn media_frame_save(request: tauri::ipc::Request<'_>) -> Result<String, Stri
 pub fn media_frame_delete(name: String) {
     crate::storage::media::delete(&name);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Razer mouse battery and Tapo LED strip
+// ---------------------------------------------------------------------------------------------
+
+/// `None` when no Razer mouse answers (dongle unplugged, mouse asleep).
+#[tauri::command]
+pub async fn mouse_battery() -> Result<Option<crate::win32::razer::MouseBattery>, String> {
+    blocking(|| Ok(crate::win32::razer::read())).await
+}
+
+/// Applies `action` (none = just read) to the Tapo strip and returns its state.
+/// `Err("unconfigured")` until the Tapo account and IP are saved in Settings › Accounts.
+#[tauri::command]
+pub async fn tapo_strip(
+    state: State<'_, AppState>,
+    action: Option<crate::providers::tapo_strip::StripAction>,
+) -> Result<crate::providers::tapo_strip::StripState, String> {
+    let get = |name: &str| secrets::get(&state.db, name);
+    let (Some(email), Some(password), Some(ip)) = (get("tapo_email"), get("tapo_password"), get("tapo_ip")) else {
+        return Err("unconfigured".into());
+    };
+    crate::providers::tapo_strip::apply(crate::providers::tapo_strip::Credentials { email, password, ip }, action).await
+}

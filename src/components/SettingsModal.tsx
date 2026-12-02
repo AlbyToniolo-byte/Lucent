@@ -689,6 +689,13 @@ const OTHER_ACCOUNTS: AccountSpec[] = [
   { id: "github", name: "GitHub", fields: [{ name: "github_token", label: "account.github.token" }] },
 ];
 
+/** Tapo LED strip (local network, no provider polling): plain secret fields, no brand card. */
+const TAPO_FIELDS: SecretField[] = [
+  { name: "tapo_email", label: "account.tapo.email" },
+  { name: "tapo_password", label: "account.tapo.password" },
+  { name: "tapo_ip", label: "account.tapo.ip", hint: "192.168.1.50" },
+];
+
 function SecretInput({ field, isSet, onSaved }: { field: SecretField; isSet: boolean; onSaved: (names: string[]) => void }) {
   const { t } = useI18n();
   const [value, setValue] = useState("");
@@ -889,6 +896,13 @@ function AccountsTab({ s }: { s: Settings }) {
         {OTHER_ACCOUNTS.map((a) => (
           <AccountCard key={a.id} spec={a} names={names} setNames={setNames} />
         ))}
+      </Section>
+      <Section title={t("widget.tapo-strip.name")}>
+        <div className="flex flex-col gap-2 rounded-lg p-3" style={{ background: "var(--lb-card)" }}>
+          {TAPO_FIELDS.map((f) => (
+            <SecretInput key={f.name} field={f} isSet={names.includes(f.name)} onSaved={setNames} />
+          ))}
+        </div>
       </Section>
     </Bento>
   );
