@@ -619,6 +619,7 @@ pub async fn refresh_provider(app: AppHandle, id: String) -> Result<ProviderResu
 #[tauri::command]
 pub fn set_secret(app: AppHandle, state: State<'_, AppState>, name: String, value: String) -> Result<Vec<String>, String> {
     secrets::set(&state.db, &name, &value)?;
+    let _ = app.emit("secrets:changed", ());
     let handle = app.clone();
     tauri::async_runtime::spawn(async move { api_poller::refresh_all(&handle).await });
     Ok(secrets::names(&state.db))
