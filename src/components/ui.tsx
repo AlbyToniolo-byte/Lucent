@@ -394,11 +394,15 @@ export function Popover(props: {
       const r = el.getBoundingClientRect();
       const left = clamp(r.left + r.width / 2 - width / 2, 8, window.innerWidth - width - 8);
       const side = position === "left" || position === "right" ? position : null;
+      // Never taller than the room the dock window has on that side: a taller card was cut flat by
+      // the window edge (its rounded top lost); it scrolls inside instead.
+      const room = side ? window.innerHeight - 16 : position === "bottom" ? r.top - 10 - 6 : window.innerHeight - r.bottom - 10 - 6;
+      const maxHeight = Math.max(120, Math.floor(room));
       const next: CSSProperties = side
-        ? { ...placeBeside(r, width, ref.current?.offsetHeight ?? 0, side), width }
+        ? { ...placeBeside(r, width, ref.current?.offsetHeight ?? 0, side), width, maxHeight }
         : position === "bottom"
-          ? { left, bottom: window.innerHeight - r.top + 10, width }
-          : { left, top: r.bottom + 10, width };
+          ? { left, bottom: window.innerHeight - r.top + 10, width, maxHeight }
+          : { left, top: r.bottom + 10, width, maxHeight };
       // Scrolling inside the card lands here too: re-render only when the card really has to move.
       const key = JSON.stringify(next);
       if (key === placed) return;
@@ -453,7 +457,7 @@ export function Popover(props: {
         data-testid={closing ? undefined : testId}
         // Always set: dropping it after the flow would restart the CSS pop-in and flash the card.
         data-liquid=""
-        className={surface ? "lb-pop fixed z-50" : "lb-menu lb-pop fixed z-50 p-3"}
+        className={surface ? "lb-pop lb-thin-scroll fixed z-50 overflow-y-auto" : "lb-menu lb-pop lb-thin-scroll fixed z-50 overflow-y-auto p-3"}
         style={{
           ...surface,
           ...style,
