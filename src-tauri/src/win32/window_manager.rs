@@ -1145,6 +1145,8 @@ pub fn start_fullscreen_watch(app: AppHandle) {
             let mut last_broadcast = Instant::now();
             let mut auto = AutoHide::default();
             let mut fullscreen = false;
+            // « Stay visible on the desktop »: no app window left on the dock's screen.
+            let mut screen_empty = false;
             let mut last_fullscreen_check = Instant::now() - FULLSCREEN_POLL;
             let mut auto_poll = AUTO_HIDE_POLL;
             // Long-dwell peek over a fullscreen app (opt-in): the dock shows until the cursor leaves it.
@@ -1194,13 +1196,15 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                     let s = s.settings.read();
                     (s.hide_on_fullscreen, s.auto_hide_dock, s.dock_visible_on_desktop, DockEdge::parse(&s.position), s.fullscreen_dwell_reveal)
                 };
-                // Auto-hide pauses (the dock slides back in) while the desktop is in front.
-                let auto_on = auto_on && !(on_desktop && desktop_in_front(foreground_info(unsafe { GetForegroundWindow() }).as_ref()));
                 // The fullscreen rule keeps its own cadence even while auto-hide polls at 35 ms.
                 if foreground_changed || last_fullscreen_check.elapsed() >= FULLSCREEN_POLL {
                     last_fullscreen_check = Instant::now();
                     fullscreen = enabled && fullscreen_in_front(dock_hwnd);
+                    screen_empty = on_desktop && auto_on && !super::apps_enum::any_app_window_on(unsafe { MonitorFromWindow(dock_hwnd, MONITOR_DEFAULTTONEAREST) });
                 }
+                // Auto-hide pauses (the dock slides back in) while the desktop is in front or the
+                // dock's screen has no app window left (focus may sit on another screen).
+                let auto_on = auto_on && !(on_desktop && (screen_empty || desktop_in_front(foreground_info(unsafe { GetForegroundWindow() }).as_ref())));
                 // Edge hover never reveals the dock over a fullscreen app (aim flicks); only the opt-in
                 // long dwell peeks it, until the cursor leaves the dock again.
                 let mut cursor = POINT::default();
