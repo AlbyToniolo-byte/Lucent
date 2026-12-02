@@ -87,6 +87,25 @@ const BLUR_MARGIN: i32 = 64;
 const PARK_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long AcquireNextFrame blocks (in the kernel) waiting for the desktop to change.
 const ACQUIRE_TIMEOUT_MS: u32 = 250;
+/// Image-less frames a forced dock refresh skips before it keeps the previous frame instead.
+const BLANK_FRAME_TRIES: u32 = 8;
+
+/// Whether a forced dock refresh may read this frame. A fresh duplication's first frame can come
+/// without the desktop image (`LastPresentTime == 0`: black): such frames are skipped, and after
+/// `BLANK_FRAME_TRIES` of them the refresh is dropped (`FORCE_FULL` cleared by the caller) so the
+/// glass keeps its last real frame — never a black one.
+fn forced_read(presented: bool, blank_tries: &mut u32) -> (bool, bool) {
+    if presented {
+        *blank_tries = 0;
+        return (true, false);
+    }
+    *blank_tries += 1;
+    let give_up = *blank_tries >= BLANK_FRAME_TRIES;
+    if give_up {
+        *blank_tries = 0;
+    }
+    (false, give_up)
+}
 
 /// Run `f` on the latest frame, if there is one.
 pub fn with_latest<T>(f: impl FnOnce(&FrameBuffer) -> T) -> Option<T> {
@@ -528,6 +547,7 @@ pub fn start(app: AppHandle) {
         .spawn(move || {
             let mut capture: Option<Capture> = None;
             let mut last_panel = Instant::now() - PANEL_MIN_INTERVAL;
+            let mut blank_tries = 0u32;
             loop {
                 let (dock, panel) = targets();
                 let Some(anchor) = dock.or(panel) else {
@@ -580,7 +600,8 @@ pub fn start(app: AppHandle) {
                 let mut resource: Option<IDXGIResource> = None;
                 // A forced refresh (new rect, resume) cannot wait for the desktop to change: a static
                 // desktop never presents again, so the duplication is re-created below — its first
-                // AcquireNextFrame always returns the complete current image.
+                // AcquireNextFrame normally returns the complete current image (when it comes without
+                // one, `forced_read` skips it).
                 let dock_force = dock_region.is_some() && FORCE_FULL.load(Ordering::SeqCst);
                 let panel_force = panel_region.is_some() && PANEL_FORCE.load(Ordering::SeqCst);
                 let forced = dock_force || panel_force;
@@ -608,6 +629,14 @@ pub fn start(app: AppHandle) {
                 }
 
                 let presented = info.AccumulatedFrames > 0 && info.LastPresentTime != 0;
+                // After a resume (auto-hide reveal, fullscreen exit) the first frame can be black.
+                let dock_force = dock_force && {
+                    let (read, give_up) = forced_read(presented, &mut blank_tries);
+                    if give_up {
+                        FORCE_FULL.store(false, Ordering::SeqCst);
+                    }
+                    read
+                };
                 let texture = resource.as_ref().and_then(|r| r.cast::<ID3D11Texture2D>().ok());
                 if let (Some(texture), Some((local, pill))) = (texture.as_ref(), dock_region) {
                     if dock_force || (presented && cap.region_changed(&info, &local)) {
@@ -667,6 +696,22 @@ pub fn start(app: AppHandle) {
 
 #[cfg(test)]
 mod tests {
+    use super::{BLANK_FRAME_TRIES, forced_read};
+
+    #[test]
+    fn forced_refresh_skips_blank_frames_then_keeps_the_old_one() {
+        let mut tries = 0;
+        assert_eq!(forced_read(true, &mut tries), (true, false), "a frame with the desktop image is read");
+        for _ in 1..BLANK_FRAME_TRIES {
+            assert_eq!(forced_read(false, &mut tries), (false, false), "blank frames are skipped");
+        }
+        assert_eq!(forced_read(false, &mut tries), (false, true), "then the refresh is dropped");
+        assert_eq!(tries, 0);
+        forced_read(false, &mut tries);
+        assert_eq!(forced_read(true, &mut tries), (true, false));
+        assert_eq!(tries, 0, "a real frame resets the count");
+    }
+
     use super::*;
 
     #[test]
