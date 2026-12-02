@@ -96,7 +96,6 @@ export interface Settings {
   hideOnFullscreen: boolean;
   /** Over a fullscreen app, a still cursor resting 650 ms at the docked edge peeks the dock (off by default). */
   fullscreenDwellReveal: boolean;
-  dockAllMonitors: boolean;
   /** « Masquer automatiquement le dock »: slides away when the cursor leaves, back at the screen edge. */
   autoHideDock: boolean;
   /** With auto-hide on, the dock stays shown while the desktop itself is in front. */

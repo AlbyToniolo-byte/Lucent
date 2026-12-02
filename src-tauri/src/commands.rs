@@ -49,7 +49,7 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, settings: Set
     if previous.taskbar_mode != settings.taskbar_mode {
         taskbar::apply(TaskbarMode::parse(&settings.taskbar_mode));
     }
-    if previous.position != settings.position || previous.size != settings.size || previous.monitor != settings.monitor || previous.dock_all_monitors != settings.dock_all_monitors || previous.auto_hide_dock != settings.auto_hide_dock {
+    if previous.position != settings.position || previous.size != settings.size || previous.monitor != settings.monitor {
         window_manager::relayout_and_broadcast(&app);
     }
     if previous.launch_at_login != settings.launch_at_login {
@@ -186,11 +186,6 @@ pub async fn toast_idle(app: AppHandle) {
 /// `rect` = pill bounds in physical px relative to the dock window.
 #[tauri::command]
 pub fn set_glass_rect(window: WebviewWindow, rect: HitRect) -> Result<(), String> {
-    // The capture follows the main dock only: an extra dock's rect (other monitor) made the main glass
-    // refract the wrong screen when it came back from auto-hide.
-    if window.label() != "dock" {
-        return Ok(());
-    }
     let raw = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
     let mut win = RECT::default();
     unsafe { GetWindowRect(HWND(raw as *mut core::ffi::c_void), &mut win) }.map_err(|e| e.to_string())?;
@@ -237,10 +232,9 @@ pub fn user_display_name() -> String {
 /// « Applications de cet écran uniquement » (`appsScope` = "monitor"): windows on another monitor than the
 /// dock are left out; pins always stay.
 #[tauri::command]
-pub async fn list_apps(app: AppHandle, window: WebviewWindow) -> Result<Vec<AppEntry>, String> {
+pub async fn list_apps(app: AppHandle) -> Result<Vec<AppEntry>, String> {
     let only_monitor = app.state::<AppState>().settings.read().apps_scope == "monitor";
-    // Each dock lists the windows of its own screen; other callers use the main dock's.
-    let dock_window = if window_manager::is_dock_label(window.label()) { Some(window) } else { app.get_webview_window("dock") };
+    let dock_window = app.get_webview_window("dock");
     let dock = if only_monitor { dock_window.and_then(|w| w.hwnd().ok()).map(|h| h.0 as isize) } else { None };
     blocking(move || {
         let mut apps = apps_enum::list_apps();

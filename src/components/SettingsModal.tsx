@@ -87,7 +87,6 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "general", label: "settings.position" },
   { tab: "general", label: "settings.visibility", hint: "settings.autoHideDockHint" },
   { tab: "general", label: "settings.visibleOnDesktop", hint: "settings.visibleOnDesktopHint" },
-  { tab: "general", label: "settings.allMonitors", hint: "settings.allMonitorsHint" },
   { tab: "general", label: "settings.hideFullscreen", hint: "settings.hideFullscreenHint" },
   { tab: "general", label: "settings.macosWindowAnimation", hint: "settings.macosWindowAnimationHint" },
   { tab: "general", label: "settings.launchAtLogin" },
@@ -368,9 +367,6 @@ function GeneralTab({ s }: { s: Settings }) {
             <Toggle label={t("settings.visibleOnDesktop")} checked={s.dockVisibleOnDesktop} onChange={(v) => update((x) => ({ ...x, dockVisibleOnDesktop: v }))} />
           </Row>
         )}
-        <Row label={t("settings.allMonitors")} hint={t("settings.allMonitorsHint")}>
-          <Toggle label={t("settings.allMonitors")} checked={s.dockAllMonitors ?? true} onChange={(v) => update((x) => ({ ...x, dockAllMonitors: v }))} />
-        </Row>
         <Row label={t("settings.hideFullscreen")} hint={t("settings.hideFullscreenHint")}>
           <Toggle label={t("settings.hideFullscreen")} checked={s.hideOnFullscreen} onChange={(v) => update((x) => ({ ...x, hideOnFullscreen: v }))} />
         </Row>

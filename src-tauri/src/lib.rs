@@ -336,7 +336,7 @@ pub fn run() {
                 SentinelEvent::CloseRequested => restore_and_quit(&sentinel_handle, "WM_CLOSE on the sentinel (graceful taskkill)"),
                 SentinelEvent::TaskbarRecreated => taskbar::reapply(),
                 SentinelEvent::DevicesChanged => {
-                    let _ = window_manager::emit_to_docks(&sentinel_handle, "usb:changed", ());
+                    let _ = sentinel_handle.emit_to("dock", "usb:changed", ());
                 }
                 SentinelEvent::BrightnessChanged(percent) => {
                     let _ = sentinel_handle.emit("brightness:changed", percent);
@@ -344,7 +344,7 @@ pub fn run() {
                 SentinelEvent::ForegroundChanged(hwnd) => {
                     // Alt+Tab / Win key out of a fullscreen game: re-evaluate the dock right now.
                     window_manager::notify_foreground_changed();
-                    let _ = window_manager::emit_to_docks(&sentinel_handle, "apps:foreground", hwnd as i64);
+                    let _ = sentinel_handle.emit_to("dock", "apps:foreground", hwnd as i64);
                 }
             }));
 

@@ -46,7 +46,7 @@ import { PanelBackdrop, type BackdropState } from "./PanelBackdrop";
 import { Popover, openSettings } from "./ui";
 import { useI18n } from "../i18n";
 import { patchSettings, useSettings } from "../lib/hooks";
-import { errorMessage, ipc, isExtraDock } from "../lib/ipc";
+import { errorMessage, ipc } from "../lib/ipc";
 import { useRadios } from "../widgets/SystemWidgets";
 import { THEMES } from "../engine/ThemeEngine";
 import type { AppHit, BtDevice, WifiNetwork } from "../types/winglass";
@@ -693,7 +693,7 @@ function MenuGlass() {
       // After the liquid opening (440 ms): the card is scaled while it plays.
       timer = window.setTimeout(() => {
         const r = card.getBoundingClientRect();
-        if (!isExtraDock) void ipc.setMenuBackdrop([r.left, r.top, r.width, r.height]).catch(() => undefined);
+        void ipc.setMenuBackdrop([r.left, r.top, r.width, r.height]).catch(() => undefined);
       }, 480);
     };
     const observer = new ResizeObserver(send);
