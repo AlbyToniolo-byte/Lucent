@@ -8,6 +8,7 @@ import {
   CalendarDays,
   ClipboardList,
   FileClock,
+  Gamepad2,
   GanttChart,
   Mic,
   Sunrise,
@@ -51,6 +52,7 @@ import type { LayoutItem, Span, WidgetCategory, WidgetDefinition } from "../type
 import { ChatGptWidget, ClaudeWidget, DeepSeekWidget, GeminiWidget, GlmWidget, GrokWidget } from "./AiUsageWidgets";
 import { CalendarWidget } from "./CalendarWidget";
 import { ApiCounterWidget, GithubWidget, LeetcodeWidget } from "./DevWidgets";
+import { SteamWidget } from "./SteamWidget";
 import { MediaController } from "./MediaController";
 import { PinnedRunningApps } from "./PinnedRunningApps";
 import { DataFastWidget, DodoWidget, PolarWidget, StripeWidget } from "./RevenueWidgets";
@@ -127,6 +129,7 @@ export const WIDGETS: WidgetDefinition[] = [
   { id: "youtube", name: "YouTube", description: "Live subscriber counter", category: "Social", sizes: S12, defaultSize: "1x1", icon: Users, keywords: ["subscribers", "channel"], providerId: "youtube", component: YouTubeWidget },
   { id: "instagram", name: "Instagram", description: "Live follower counter", category: "Social", sizes: S12, defaultSize: "1x1", icon: Users, keywords: ["followers", "ig"], providerId: "instagram", component: InstagramWidget },
   { id: "tiktok", name: "TikTok", description: "Live follower counter", category: "Social", sizes: S12, defaultSize: "1x1", icon: Users, keywords: ["followers", "tiktok"], providerId: "tiktok", component: TikTokWidget },
+  { id: "steam", name: "Steam Friends", description: "Friends online and the games they play", category: "Social", sizes: S123, defaultSize: "2x1", icon: Gamepad2, keywords: ["steam", "friends", "amici", "amis", "games", "giochi", "online"], providerId: "steam", component: SteamWidget },
 
   { id: "github", name: "GitHub", description: "52-week contribution heatmap + notifications", category: "Developer", sizes: S123, defaultSize: "3x1", icon: Code, keywords: ["contributions", "commits", "notifications"], providerId: "github", component: GithubWidget },
   { id: "leetcode", name: "LeetCode", description: "Problems solved and daily streak", category: "Developer", sizes: S12, defaultSize: "2x1", icon: Code, keywords: ["algorithms", "streak"], providerId: "leetcode", component: LeetcodeWidget },

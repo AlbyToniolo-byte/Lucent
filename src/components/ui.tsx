@@ -622,6 +622,16 @@ export function BrandGlyph(props: { id: string; size?: number }) {
           </svg>
         </Tile>
       );
+    case "steam":
+      return (
+        <Tile bg="#171A21" size={s}>
+          <svg width={inner} height={inner} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
+            <circle cx="16" cy="8" r="4" />
+            <circle cx="7.5" cy="16.5" r="3" />
+            <path d="M12.5 10.5 10 14" />
+          </svg>
+        </Tile>
+      );
     case "leetcode":
       return (
         <Tile bg="#1A1A1A" size={s}>
