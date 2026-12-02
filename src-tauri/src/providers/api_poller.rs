@@ -168,11 +168,9 @@ async fn fetch_claude(ctx: &Ctx) -> R<Outcome> {
         return Ok(Outcome::Data(parse_claude_usage(&claude_oauth_usage(&token).await?)));
     }
     if ctx.settings.providers.use_local_cli_credentials {
-        // Claude Code's own sign-in (~/.claude/.credentials.json), read only: Claude Code renews it.
-        if let Some(token) = accounts::claude_cli_token()? {
-            let usage = claude_oauth_usage(&token).await.map_err(|err| {
-                if err.starts_with("HTTP 401") { accounts::CLAUDE_EXPIRED.into() } else { err }
-            })?;
+        // Claude Code's own sign-in (~/.claude/.credentials.json), refreshed when expired.
+        if let Some(token) = accounts::claude_cli_token(&CLIENT).await? {
+            let usage = claude_oauth_usage(&token).await?;
             return Ok(Outcome::Data(parse_claude_usage(&usage)));
         }
     }
