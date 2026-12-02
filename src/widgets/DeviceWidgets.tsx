@@ -55,12 +55,12 @@ export function MouseBatteryWidget({ span, preview: previewProp }: WidgetProps) 
   return (
     <WidgetCard span={span} title={battery ? `${battery.name} · ${formatPercent(battery.percent)}` : t("widget.razer-mouse.name")} onClick={() => !busy && load()} fit="value">
       <div className={`flex min-w-0 items-center gap-2 ${span === "1x1" ? "" : "w-full"}`}>
-        <Icon size={16} className="shrink-0" style={{ color }} />
+        {span !== "1x1" && <Icon size={16} className="shrink-0" style={{ color }} />}
         <div className="min-w-0 leading-tight">
           <div className="truncate font-semibold tabular-nums" style={{ color }}>
             {battery ? formatPercent(battery.percent) : "—"}
           </div>
-          {/* 1x1 capsules hug icon + value; name and state stay in the tooltip. */}
+          {/* 1x1 is just the percentage; name and state stay in the tooltip. */}
           {span !== "1x1" && (
             <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>
               {status}
