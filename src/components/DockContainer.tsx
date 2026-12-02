@@ -3,20 +3,11 @@
 // screen edges, fullscreen slide-away, liquid-glass backdrop, and the right-click menu.
 
 import {
-  Languages,
-  Layers,
   LayoutGrid,
   Maximize2,
-  Palette,
-  PanelBottom,
-  PanelLeft,
-  PanelRight,
-  PanelTop,
   Power,
-  Ruler,
   Settings as SettingsIcon,
   Trash2,
-  Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
@@ -25,11 +16,11 @@ import { WindowsButton } from "./SystemMenu";
 import { openSettings } from "./ui";
 import { createPortal } from "react-dom";
 import { getHub, useHub } from "../engine/DataHub";
-import { GLASS_TINTS, SIZE_ORDER, SIZES, THEMES, THEME_ORDER, concentric, frostPreset } from "../engine/ThemeEngine";
-import { LANGUAGES, useI18n } from "../i18n";
+import { GLASS_TINTS, SIZES, THEMES, concentric, frostPreset } from "../engine/ThemeEngine";
+import { useI18n } from "../i18n";
 import { pushCapture, useHitRegion } from "../lib/hitRegions";
 import { GLASS_BULGE, MAG_HEADROOM, attachMagnifier } from "../lib/magnify";
-import { patchSettings, useSettings } from "../lib/hooks";
+import { useSettings } from "../lib/hooks";
 import { broadcast, ipc, subscribe } from "../lib/ipc";
 import { setMiniPlayerSpot } from "../widgets/MediaController";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -426,51 +417,6 @@ export function DockContainer() {
     }
     items.push(
       { id: "add", label: t("menu.addWidgets"), icon: LayoutGrid, separatorBefore: items.length > 0, onSelect: () => void ipc.openWindow("picker") },
-      {
-        id: "style",
-        label: t("menu.style"),
-        icon: Palette,
-        submenu: THEME_ORDER.map((id) => ({
-          id: `theme-${id}`,
-          label: t(`theme.${id}.name`),
-          checked: settings?.theme === id,
-          onSelect: () => void patchSettings((s) => ({ ...s, theme: id })),
-        })),
-      },
-      {
-        id: "dock-size",
-        label: t("menu.size"),
-        icon: Ruler,
-        submenu: SIZE_ORDER.map((sz) => ({
-          id: `dock-size-${sz}`,
-          label: t(`size.${sz}`),
-          checked: settings?.size === sz,
-          onSelect: () => void patchSettings((s) => ({ ...s, size: sz })),
-        })),
-      },
-      {
-        id: "position",
-        label: t("menu.position"),
-        icon: Layers,
-        submenu: [
-          { id: "pos-bottom", label: t("menu.bottom"), icon: PanelBottom, checked: position === "bottom", onSelect: () => void ipc.setDockPosition("bottom") },
-          { id: "pos-top", label: t("menu.top"), icon: PanelTop, checked: position === "top", onSelect: () => void ipc.setDockPosition("top") },
-          { id: "pos-left", label: t("menu.left"), icon: PanelLeft, checked: position === "left", onSelect: () => void ipc.setDockPosition("left") },
-          { id: "pos-right", label: t("menu.right"), icon: PanelRight, checked: position === "right", onSelect: () => void ipc.setDockPosition("right") },
-        ],
-      },
-      {
-        id: "language",
-        label: t("menu.language"),
-        icon: Languages,
-        submenu: LANGUAGES.map((l) => ({
-          id: `lang-${l.id}`,
-          label: l.label,
-          checked: i18n.lang === l.id,
-          onSelect: () => void patchSettings((s) => ({ ...s, language: l.id })),
-        })),
-      },
-      { id: "automations", label: t("menu.automations"), icon: Zap, onSelect: () => openSettings("automations") },
       { id: "settings", label: t("menu.settings"), icon: SettingsIcon, onSelect: () => openSettings("general") },
       { id: "quit", label: t("menu.quit"), icon: Power, danger: true, separatorBefore: true, onSelect: () => void ipc.restoreTaskbarAndQuit() },
     );
