@@ -567,6 +567,17 @@ export function DockContainer() {
         onPointerMove={onPointerMove}
         onPointerUp={finishPointer}
         onPointerCancel={finishPointer}
+        // A widget whose text narrows (clock 10:00 -> 9:59, 10 % -> 9 %) re-centres the capsule by a few px:
+        // under a resting pointer that reads as the dock twitching. While hovered it may grow, never shrink.
+        onPointerEnter={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          if (vertical) e.currentTarget.style.minHeight = `${r.height}px`;
+          else e.currentTarget.style.minWidth = `${r.width}px`;
+        }}
+        onPointerLeave={(e) => {
+          e.currentTarget.style.minWidth = "";
+          e.currentTarget.style.minHeight = "";
+        }}
         onContextMenu={onContextMenu}
       >
         {glass && <LiquidGlassCanvas radius={dockRadius} frost={frost} ambient={ambient} tintFill={music.length > 0 ? 0 : 1} onActiveChange={setGlassActive} />}
