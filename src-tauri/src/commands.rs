@@ -297,9 +297,10 @@ pub fn activate_window(hwnd: i64, icon: Option<[i32; 4]>) -> Result<(), String> 
     apps_enum::activate_window(hwnd, icon)
 }
 
+/// `new_window` (« New window », middle-click): start another instance even when the app is running.
 #[tauri::command]
-pub async fn launch_app(path: String) -> Result<(), String> {
-    blocking(move || launch_checked(&path)).await
+pub async fn launch_app(path: String, new_window: Option<bool>) -> Result<(), String> {
+    blocking(move || launch_checked(&path, new_window.unwrap_or(false))).await
 }
 
 /// Files dragged from Explorer onto a dock app icon: open them with that app.
@@ -321,9 +322,9 @@ pub async fn open_files_with(path: String, files: Vec<String>) -> Result<(), Str
     .await
 }
 
-fn launch_checked(path: &str) -> Result<(), String> {
+fn launch_checked(path: &str, new_window: bool) -> Result<(), String> {
     check_target(path)?;
-    apps_enum::launch(path)
+    apps_enum::launch(path, new_window)
 }
 
 fn check_target(path: &str) -> Result<(), String> {

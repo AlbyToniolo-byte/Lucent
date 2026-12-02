@@ -883,9 +883,10 @@ pub fn focus(hwnd: HWND) {
 /// AUMID; anything else goes through `ShellExecuteExW`, which runs `.lnk` targets and shows the UAC
 /// prompt for elevated binaries (`taskmgr.exe`) instead of failing with ERROR_ELEVATION_REQUIRED.
 /// `target` must already be validated by the caller (`commands::launch_app`).
-pub fn launch(target: &str) -> Result<(), String> {
+/// `new_window`: always start the app (« New window », middle-click), never surface a running one.
+pub fn launch(target: &str, new_window: bool) -> Result<(), String> {
     let target = target.to_string();
-    on_launch_thread(move || launch_on_sta(&target))
+    on_launch_thread(move || launch_on_sta(&target, new_window))
 }
 
 /// Files dropped on a dock icon: open them with that app (macOS dock semantics). `target` and
@@ -957,7 +958,7 @@ fn on_launch_thread(job: impl FnOnce() -> Result<(), String> + Send + 'static) -
 
 const LAUNCH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
 
-fn launch_on_sta(target: &str) -> Result<(), String> {
+fn launch_on_sta(target: &str, new_window: bool) -> Result<(), String> {
     // The click on the dock was the last input, so this process may set the foreground: pass that
     // right on. The dock is never activated, and a consent prompt or window requested from the
     // background only flashes a button on the (hidden) taskbar — the "nothing happens" launch bug.
@@ -967,7 +968,7 @@ fn launch_on_sta(target: &str) -> Result<(), String> {
     if let Some(aumid) = target.strip_prefix(super::app_search::APPS_FOLDER_PREFIX) {
         // Desktop apps listed by path (`{FOLDERID}\Taskmgr.exe`) are plain executables.
         if let Some(exe) = known_folder_exe(aumid) {
-            return if surface_existing(&exe) { Ok(()) } else { shell_open(&exe, None) };
+            return if !new_window && surface_existing(&exe) { Ok(()) } else { shell_open(&exe, None) };
         }
         if activate_packaged(aumid).is_ok() {
             return Ok(());
@@ -981,7 +982,7 @@ fn launch_on_sta(target: &str) -> Result<(), String> {
     } else {
         None
     };
-    if exe.as_deref().is_some_and(surface_existing) {
+    if !new_window && exe.as_deref().is_some_and(surface_existing) {
         return Ok(());
     }
     shell_open(target, None)

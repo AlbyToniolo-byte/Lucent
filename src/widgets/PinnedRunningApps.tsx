@@ -130,14 +130,15 @@ function AppButton(props: {
   }, [dropCount]);
 
   const launching = useRef(false);
-  const launch = () => {
+  /** `newWindow`: « New window » / middle-click start another instance of a running app. */
+  const launch = (newWindow = false) => {
     const target = app.pinnedPath ?? app.exePath;
     // One launch in flight per icon: repeated clicks on a slow app no longer stack launch threads.
     if (!target || launching.current) return;
     launching.current = true;
     bounce();
     ipc
-      .launchApp(target)
+      .launchApp(target, newWindow)
       .catch((e) => {
         setBouncing(false);
         onError(errorMessage(e));
@@ -168,7 +169,7 @@ function AppButton(props: {
 
   const pinned = app.pinnedPath !== null;
   const ctxItems: MenuItem[] = [
-    { id: "open", label: running ? t("apps.newWindow") : t("apps.open"), icon: AppWindowIcon, disabled: !(app.pinnedPath ?? app.exePath), onSelect: launch },
+    { id: "open", label: running ? t("apps.newWindow") : t("apps.open"), icon: AppWindowIcon, disabled: !(app.pinnedPath ?? app.exePath), onSelect: () => launch(running) },
     ...(running
       ? [{
           id: "close",
@@ -220,7 +221,7 @@ function AppButton(props: {
           setCtx({ x: e.clientX, y: e.clientY });
         }}
         onAuxClick={(e) => {
-          if (e.button === 1) launch();
+          if (e.button === 1) launch(true);
         }}
       >
         <span
@@ -267,7 +268,7 @@ function AppButton(props: {
             <span className={`truncate ${w.isMinimized ? "lb-muted" : ""}`}>{w.title}</span>
           </button>
         ))}
-        <button className="lb-card mt-1 w-full rounded-lg border-none px-2 py-1.5 text-left lb-muted" onClick={() => { setMenu(false); launch(); }}>
+        <button className="lb-card mt-1 w-full rounded-lg border-none px-2 py-1.5 text-left lb-muted" onClick={() => { setMenu(false); launch(true); }}>
           {t("apps.newWindow")}
         </button>
       </Popover>
