@@ -185,6 +185,8 @@ pub struct Settings {
     pub fullscreen_dwell_reveal: bool,
     /// « Masquer automatiquement le dock »: slide away when the cursor leaves, reveal at the screen edge. On for new installs.
     pub auto_hide_dock: bool,
+    /// With auto-hide on, the dock stays shown while the desktop itself is in front (no app focused).
+    pub dock_visible_on_desktop: bool,
     /// macOS genie on dock minimize / restore; off = Windows' own window animation.
     pub macos_window_animation: bool,
     /// Motion used while `macos_window_animation` is on: "genie" | "warp" | "pop" | "glide" | "none".
@@ -239,6 +241,7 @@ impl Default for Settings {
             hide_on_fullscreen: true,
             fullscreen_dwell_reveal: false,
             auto_hide_dock: true,
+            dock_visible_on_desktop: false,
             macos_window_animation: true,
             window_animation_style: "genie".into(),
             glass_tint: "clear".into(),

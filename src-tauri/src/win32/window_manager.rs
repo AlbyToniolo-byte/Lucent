@@ -809,6 +809,11 @@ pub fn should_hide_for(fg: Option<&ForegroundInfo>, dock_monitor: RECT, d3d_full
     !fg.has_caption || d3d_fullscreen
 }
 
+/// « Stay visible on the desktop »: nothing focused, or the desktop itself (Progman / WorkerW).
+pub fn desktop_in_front(fg: Option<&ForegroundInfo>) -> bool {
+    fg.is_none_or(|fg| matches!(fg.class.as_str(), "Progman" | "WorkerW"))
+}
+
 /// Inspect a window for `should_hide_for`. `None` when it is gone or has no monitor.
 pub fn foreground_info(hwnd: HWND) -> Option<ForegroundInfo> {
     if hwnd.is_invalid() {
@@ -1184,11 +1189,13 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                     emit_hidden(&app, hidden, auto.is_hidden());
                 }
 
-                let (enabled, auto_on, edge, dwell_on) = {
+                let (enabled, auto_on, on_desktop, edge, dwell_on) = {
                     let s = app.state::<AppState>();
                     let s = s.settings.read();
-                    (s.hide_on_fullscreen, s.auto_hide_dock, DockEdge::parse(&s.position), s.fullscreen_dwell_reveal)
+                    (s.hide_on_fullscreen, s.auto_hide_dock, s.dock_visible_on_desktop, DockEdge::parse(&s.position), s.fullscreen_dwell_reveal)
                 };
+                // Auto-hide pauses (the dock slides back in) while the desktop is in front.
+                let auto_on = auto_on && !(on_desktop && desktop_in_front(foreground_info(unsafe { GetForegroundWindow() }).as_ref()));
                 // The fullscreen rule keeps its own cadence even while auto-hide polls at 35 ms.
                 if foreground_changed || last_fullscreen_check.elapsed() >= FULLSCREEN_POLL {
                     last_fullscreen_check = Instant::now();
@@ -1457,6 +1464,15 @@ mod tests {
 
     fn fg(class: &str, rect: RECT) -> ForegroundInfo {
         ForegroundInfo { class: class.into(), own_process: false, zoomed: false, has_caption: false, has_thick_frame: false, rect, monitor: MON }
+    }
+
+    #[test]
+    fn only_the_desktop_or_no_window_counts_as_desktop_in_front() {
+        assert!(desktop_in_front(None));
+        assert!(desktop_in_front(Some(&fg("Progman", MON))));
+        assert!(desktop_in_front(Some(&fg("WorkerW", MON))));
+        assert!(!desktop_in_front(Some(&fg("Chrome_WidgetWin_1", MON))));
+        assert!(!desktop_in_front(Some(&fg("Shell_TrayWnd", MON))));
     }
 
     #[test]
