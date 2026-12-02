@@ -29,7 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { getVersion } from "@tauri-apps/api/app";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { BrandGlyph } from "./ui";
 import { LiquidGlassToggle } from "./LiquidGlassToggle";
 import { PanelBackdrop, type BackdropState } from "./PanelBackdrop";
@@ -398,6 +398,7 @@ function GeneralTab({ s }: { s: Settings }) {
           </select>
         </div>
       </Section>
+      <UpdatesSection />
       <Section title={t("settings.support")}>
         <Row label={t("settings.supportLabel")} hint={t("settings.supportHint")}>
           <button className="lgs-violet lb-focus flex items-center gap-1 rounded-full border-none px-3 py-1 text-[12px] font-semibold" onClick={() => void ipc.openTarget(SUPPORT_URL)}>
@@ -406,6 +407,48 @@ function GeneralTab({ s }: { s: Settings }) {
         </Row>
       </Section>
     </Bento>
+  );
+}
+
+function UpdatesSection() {
+  const { t } = useI18n();
+  // undefined = never checked, null = up to date, string = version ready to install.
+  const [ready, setReady] = useState<string | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const check = useCallback(() => {
+    setBusy(true);
+    setError(null);
+    ipc
+      .checkUpdate()
+      .then(setReady)
+      .catch((e) => setError(errorMessage(e)))
+      .finally(() => setBusy(false));
+  }, []);
+  useEffect(check, [check]);
+  useEffect(() => subscribe("update:ready", setReady), []);
+  const install = () => {
+    setBusy(true);
+    ipc.installUpdate().catch((e) => {
+      setError(errorMessage(e));
+      setBusy(false);
+    });
+  };
+  const status = error ?? (busy && !ready ? t("settings.updates.checking") : ready ? t("settings.updates.ready", { version: ready }) : ready === null ? t("settings.updates.upToDate") : null);
+  return (
+    <Section title={t("settings.updates")}>
+      <Row label={status ?? t("settings.updates")} hint={t("settings.updates.hint")}>
+        {ready ? (
+          <button className="lgs-primary lb-focus flex items-center gap-1.5 rounded-full border-none px-3 py-1 text-[12px] font-semibold" disabled={busy} onClick={install}>
+            <RefreshCw size={12} className={busy ? "animate-spin" : ""} /> {t("settings.updates.restart")}
+          </button>
+        ) : (
+          <button className="lgs-btn lb-focus flex items-center gap-1.5 rounded-full border-none px-3 py-1 text-[12px] font-semibold" disabled={busy} onClick={check}>
+            <RefreshCw size={12} className={busy ? "animate-spin" : ""} /> {t("settings.updates.check")}
+          </button>
+        )}
+      </Row>
+    </Section>
   );
 }
 

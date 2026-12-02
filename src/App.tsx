@@ -6,7 +6,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { AutomationEngine } from "./engine/AutomationEngine";
 import { startHub } from "./engine/DataHub";
 import { applyTheme } from "./engine/ThemeEngine";
-import { I18nProvider, normalizeLang } from "./i18n";
+import { I18nProvider, normalizeLang, t } from "./i18n";
 import { isMiniPlayerDetached, MiniPlayer } from "./widgets/MediaController";
 import { useSettings } from "./lib/hooks";
 import { broadcast, ipc, subscribe } from "./lib/ipc";
@@ -58,7 +58,11 @@ function DockWindow() {
       void broadcast("automation:test-result", { rule, ...result });
     });
     const offReset = subscribe("automation:reset", () => AutomationEngine.resetHistory());
+    const offUpdate = subscribe("update:ready", (version) =>
+      void ipc.pushToast({ id: "update", kind: "system", title: t("update.toast", { version }), subtitle: t("update.toastHint"), actionLabel: t("menu.settings"), action: { kind: "window", label: "settings" } }),
+    );
     return () => {
+      offUpdate();
       offTest();
       offReset();
       stopEngine();
