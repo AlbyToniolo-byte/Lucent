@@ -318,15 +318,14 @@ export interface SteamFriend {
   id: string;
   name: string;
   avatar: string;
-  state: "online" | "busy" | "away";
+  state: "online" | "busy" | "away" | "offline";
   /** Game being played, if any. */
   game: string | null;
 }
 
-/** Friends not offline (in game first, then online, then away / busy) + how many are offline. */
+/** Every friend: in game first, then online, away / busy, offline; by name within each group. */
 export interface SteamData {
   friends: SteamFriend[];
-  offline: number;
 }
 
 export interface LeetcodeData {
