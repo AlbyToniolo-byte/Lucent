@@ -186,6 +186,11 @@ pub async fn toast_idle(app: AppHandle) {
 /// `rect` = pill bounds in physical px relative to the dock window.
 #[tauri::command]
 pub fn set_glass_rect(window: WebviewWindow, rect: HitRect) -> Result<(), String> {
+    // The capture follows the main dock only: an extra dock's rect (other monitor) made the main glass
+    // refract the wrong screen when it came back from auto-hide.
+    if window.label() != "dock" {
+        return Ok(());
+    }
     let raw = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
     let mut win = RECT::default();
     unsafe { GetWindowRect(HWND(raw as *mut core::ffi::c_void), &mut win) }.map_err(|e| e.to_string())?;
