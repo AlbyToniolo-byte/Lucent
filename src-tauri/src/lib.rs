@@ -262,6 +262,8 @@ pub fn run() {
             commands::usb_eject,
             commands::mouse_battery,
             commands::tapo_strip,
+            commands::check_update,
+            commands::install_update,
             commands::media_frame_save,
             commands::media_frame_delete,
         ])

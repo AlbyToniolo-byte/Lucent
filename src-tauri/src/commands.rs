@@ -1070,3 +1070,18 @@ pub async fn tapo_strip(
     };
     crate::providers::tapo_strip::apply(crate::providers::tapo_strip::Credentials { email, password, ip }, action).await
 }
+
+// ---------------------------------------------------------------------------------------------
+// Updates (Settings › General)
+
+/// Checks GitHub now; returns the version ready to install (downloaded), or none when up to date.
+#[tauri::command]
+pub async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
+    crate::updater::find(&app).await.map_err(|e| e.to_string())
+}
+
+/// « Restart to update »: installs the downloaded version and relaunches winglass.
+#[tauri::command]
+pub fn install_update() -> Result<(), String> {
+    crate::updater::install()
+}

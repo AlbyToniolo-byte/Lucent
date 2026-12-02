@@ -176,6 +176,10 @@ export const ipc = {
   mediaFrameSave: (bytes: Uint8Array, ext: string, replace: string | null) =>
     invoke<string>("media_frame_save", bytes, { headers: { "x-ext": ext, "x-replace": replace ?? "" } }),
   mediaFrameDelete: (name: string) => invoke<void>("media_frame_delete", { name }),
+  /** Checks GitHub now; the version downloaded and ready to install, or null when up to date. */
+  checkUpdate: () => invoke<string | null>("check_update"),
+  /** Installs the ready version: winglass exits and the new one starts. */
+  installUpdate: () => invoke<void>("install_update"),
 };
 
 /** Events crossing window boundaries. */
@@ -213,6 +217,8 @@ export interface AppEvents {
   "miniplayer:detach": null;
   /** A secret was saved or removed in Settings › Accounts. */
   "secrets:changed": null;
+  /** A newer release was downloaded; payload = its version. */
+  "update:ready": string;
 }
 
 export function on<K extends keyof AppEvents>(event: K, handler: (payload: AppEvents[K]) => void): Promise<UnlistenFn> {
