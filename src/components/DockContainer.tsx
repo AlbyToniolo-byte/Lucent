@@ -22,7 +22,7 @@ import { useI18n } from "../i18n";
 import { pushCapture, useHitRegion } from "../lib/hitRegions";
 import { GLASS_BULGE, MAG_HEADROOM, attachMagnifier } from "../lib/magnify";
 import { useSettings } from "../lib/hooks";
-import { broadcast, ipc, isExtraDock, subscribe } from "../lib/ipc";
+import { broadcast, ipc, subscribe } from "../lib/ipc";
 import { setMiniPlayerSpot } from "../widgets/MediaController";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { clamp } from "../lib/format";
@@ -174,8 +174,8 @@ export function DockContainer() {
   // « Effet de bulle »: solid themes also run the shader (over a flat colour) so their capsule can swell.
   const bulgeOn = settings?.glassBulge ?? true;
   const glass = !clear && (theme.usesGlassShader || bulgeOn);
-  // The live capture follows the main dock only: extra docks paint the theme's surface.
-  const solid = theme.usesGlassShader && !isExtraDock ? undefined : theme.surface;
+  // Solid themes run the shader over their flat surface instead of the live capture.
+  const solid = theme.usesGlassShader ? undefined : theme.surface;
   const music = useAmbientColors(settings?.musicAmbiance ?? false);
   // Cover-art colours while music plays (Ambiance Musique), the chosen glass tint otherwise.
   // Pure OLED Black takes no tint: no cover-art or glass-tint colour on its rim.

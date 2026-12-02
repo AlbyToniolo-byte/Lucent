@@ -15,7 +15,7 @@ import { Popover } from "../components/ui";
 import { WindowPreviewCard } from "../components/WindowPreviewCard";
 import { getHub, useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
-import { errorMessage, ipc, isExtraDock, subscribe } from "../lib/ipc";
+import { errorMessage, ipc, subscribe } from "../lib/ipc";
 import { usePreview, useSettings } from "../lib/hooks";
 import type { AppEntry, RecentItem, WidgetProps } from "../types/winglass";
 
@@ -359,7 +359,7 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
         const key = JSON.stringify(icons);
         if (key === sentIcons.current) return;
         sentIcons.current = key;
-        if (!isExtraDock) void ipc.setDockIconRects(icons).catch(() => undefined);
+        void ipc.setDockIconRects(icons).catch(() => undefined);
       })
       .catch(() => undefined);
     return () => {

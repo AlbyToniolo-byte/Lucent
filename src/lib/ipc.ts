@@ -45,8 +45,6 @@ import type {
   ShelfItem,
 } from "../types/winglass";
 
-/** An extra dock on another screen (« Dock sur tous les écrans »): no live glass, no auto-hide, no genie targets. */
-export const isExtraDock = new URLSearchParams(window.location.search).has("extra");
 
 export type HitRect = [number, number, number, number];
 

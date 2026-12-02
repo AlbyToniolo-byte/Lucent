@@ -187,8 +187,6 @@ pub struct Settings {
     pub auto_hide_dock: bool,
     /// With auto-hide on, the dock stays shown while the desktop itself is in front (no app focused).
     pub dock_visible_on_desktop: bool,
-    /// « Dock sur tous les écrans »: an extra dock on every other monitor. On by default.
-    pub dock_all_monitors: bool,
     /// macOS genie on dock minimize / restore; off = Windows' own window animation.
     pub macos_window_animation: bool,
     /// Motion used while `macos_window_animation` is on: "genie" | "warp" | "pop" | "glide" | "none".
@@ -253,7 +251,6 @@ impl Default for Settings {
             fullscreen_dwell_reveal: false,
             auto_hide_dock: true,
             dock_visible_on_desktop: false,
-            dock_all_monitors: true,
             macos_window_animation: true,
             window_animation_style: "genie".into(),
             glass_tint: "clear".into(),
