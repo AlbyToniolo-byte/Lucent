@@ -1,26 +1,26 @@
 ---
 name: new-desktop-app-scaffold
-description: Procédure d'initialisation d'une nouvelle application desktop Tauri v2 + React dans le coffre Obsidian (COFFRE\App Development\05 - Projects\<NomProjet>) : .cargo/config.toml vers C:/BuildCache/<projet>, CLAUDE.md, SPEC.md, GEMINI.md, .gitignore. À utiliser quand l'utilisateur démarre un nouveau projet d'app desktop.
+description: Procedure to set up a new Tauri v2 + React desktop app in the Obsidian vault (COFFRE\App Development\05 - Projects\<ProjectName>): .cargo/config.toml pointing to C:/BuildCache/<project>, CLAUDE.md, SPEC.md, GEMINI.md, .gitignore. Use when the user starts a new desktop app project.
 ---
 
-# Scaffold d'une nouvelle app desktop
+# Scaffold a new desktop app
 
-Modèles de référence dans le coffre : `[[Modèle - CLAUDE.md]]`, `[[Modèle - SPEC.md]]`, `[[Modèle - GEMINI.md]]`, `[[Modèle - config.toml Cargo]]` (dossier `05 - Projects\_Templates`).
-Remplacer `<NomProjet>` (casse libre) et `<projet>` (minuscules, sans espace).
+Reference templates in the vault: `[[Modèle - CLAUDE.md]]`, `[[Modèle - SPEC.md]]`, `[[Modèle - GEMINI.md]]`, `[[Modèle - config.toml Cargo]]` (folder `05 - Projects\_Templates`).
+Replace `<ProjectName>` (any case) and `<project>` (lowercase, no spaces).
 
-## Étapes
-1. **Dossier** : `C:\Users\ayoub\OBSIDIAN\OBSIDIAN BIG COFFRE\COFFRE\App Development\05 - Projects\<NomProjet>`. Ne jamais écraser un dossier existant : vérifier d'abord.
-2. **Squelette** : `npm create tauri-app@latest` (React + TypeScript), puis `npm install`. Versions via CLI (`cargo add`, `npm install`), jamais devinées. Remplacer le `<title>` par défaut.
-3. **Cache de build** : créer `.cargo/config.toml` :
+## Steps
+1. **Folder**: `C:\Users\ayoub\OBSIDIAN\OBSIDIAN BIG COFFRE\COFFRE\App Development\05 - Projects\<ProjectName>`. Never overwrite an existing folder: check first.
+2. **Skeleton**: `npm create tauri-app@latest` (React + TypeScript), then `npm install`. Versions come from the CLI (`cargo add`, `npm install`), never guessed. Replace the default `<title>`.
+3. **Build cache**: create `.cargo/config.toml`:
    ```toml
    [build]
-   target-dir = "C:/BuildCache/<projet>"
+   target-dir = "C:/BuildCache/<project>"
    ```
-   Un cache par projet, hors du coffre. Le binaire release est alors dans `C:/BuildCache/<projet>/release/`.
-4. **`CLAUDE.md`** depuis `Modèle - CLAUDE.md` : chemins, stack, commandes, invariants, checklist de phases. Créé en premier.
-5. **`SPEC.md`** depuis `Modèle - SPEC.md` : protocole zéro erreur, mutex `Global\<Nom>SingleInstanceMutex`, sécurité.
-6. **`GEMINI.md`** depuis `Modèle - GEMINI.md` pour Antigravity.
-7. **`.gitignore`** :
+   One cache per project, outside the vault. The release binary then lands in `C:/BuildCache/<project>/release/`.
+4. **`CLAUDE.md`** from `Modèle - CLAUDE.md`: paths, stack, commands, invariants, phase checklist. Created first.
+5. **`SPEC.md`** from `Modèle - SPEC.md`: zero-error protocol, `Global\<Name>SingleInstanceMutex` mutex, security.
+6. **`GEMINI.md`** from `Modèle - GEMINI.md` for Antigravity.
+7. **`.gitignore`**:
    ```
    node_modules/
    dist/
@@ -29,19 +29,19 @@ Remplacer `<NomProjet>` (casse libre) et `<projet>` (minuscules, sans espace).
    *.db-wal
    *.db-shm
    *.tsbuildinfo
-   # Local uniquement : notes d'agent et brouillons
+   # Local only: agent notes and drafts
    CLAUDE.md
    SPEC.md
    *PROMPT*.md
    .claude/
    ```
-   Retirer `.claude/` si les skills du projet doivent être versionnés.
-8. **Skills** : copier depuis `05 - Projects\_Skills\` vers `.claude/skills/` et `.agent/skills/` ceux utiles (`win32-tauri-overlay-invariants`, `ios-liquid-glass-webgl2`, `windows-native-system-modules`).
-9. **Portes** : `npm run build` et `cd src-tauri && cargo check`, 0 erreur, 0 avertissement.
-10. **Archivage** : créer `01 - Learning\<NomProjet>\` avec un MOC (frontmatter `title`, `tags`, `date`, `stack`, `status`, `summary`), liens `[[...]]`, et une fiche projet `05 - Projects\<NomProjet>.md`.
-11. **Git** : `git init`, premier commit. Aucun remote créé sans accord de l'utilisateur.
+   Remove `.claude/` if the project's skills should be versioned.
+8. **Skills**: copy the useful ones from `05 - Projects\_Skills\` to `.claude/skills/` and `.agent/skills/` (`win32-tauri-overlay-invariants`, `ios-liquid-glass-webgl2`, `windows-native-system-modules`).
+9. **Gates**: `npm run build` and `cd src-tauri && cargo check`, 0 errors, 0 warnings.
+10. **Archive**: create `01 - Learning\<ProjectName>\` with a MOC (frontmatter `title`, `tags`, `date`, `stack`, `status`, `summary`), `[[...]]` links, and a project note `05 - Projects\<ProjectName>.md`.
+11. **Git**: `git init`, first commit. No remote is created without the user's OK.
 
-## Garde-fous
-- Aucune clé API inventée, aucun service payant activé sans accord.
-- Confirmation utilisateur avant toute action système critique (alimentation, fichiers système, registre).
-- Tauri + React/TypeScript par défaut ; Electron seulement si l'intégration Windows l'exige.
+## Guardrails
+- No invented API keys, no paid service turned on without the user's OK.
+- User confirmation before any critical system action (power, system files, registry).
+- Tauri + React/TypeScript by default; Electron only if the Windows integration requires it.

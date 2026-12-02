@@ -1,59 +1,59 @@
 ---
 name: ios-liquid-glass-webgl2
-description: Implémente un shader WebGL2 « iOS Liquid Glass » (SDF de rounded box, réfraction sur ménisque de 18 px, dispersion chromatique, déformation liquide au curseur en requestAnimationFrame sans re-rendu React, voile adaptatif, couleurs musicales) alimenté par la capture DXGI du bureau avec WDA_EXCLUDEFROMCAPTURE. À utiliser pour tout dock, barre ou panneau en verre sous Tauri.
+description: Implements an "iOS Liquid Glass" WebGL2 shader (rounded-box SDF, refraction on an 18 px meniscus, chromatic dispersion, liquid cursor deformation in requestAnimationFrame with no React re-render, adaptive veil, music colours) fed by a DXGI desktop capture with WDA_EXCLUDEFROMCAPTURE. Use for any glass dock, bar or panel under Tauri.
 ---
 
-# iOS Liquid Glass en WebGL2
+# iOS Liquid Glass in WebGL2
 
-Source : WinGlass `src/components/LiquidGlassCanvas.tsx`, `src-tauri/src/graphics/dxgi_capture.rs`. Détails : `[[WinGlass - Shader Liquid Glass et capture DXGI]]`.
+Source: WinGlass `src/components/LiquidGlassCanvas.tsx`, `src-tauri/src/graphics/dxgi_capture.rs`. Details: `[[WinGlass - Shader Liquid Glass et capture DXGI]]`.
 
 ## Architecture
-1. Rust capture le bureau derrière la fenêtre (DXGI) et sert des trames BGRA brutes via un schéma `glass://capture` (en-tête `X-Inner` = rect de la pilule dans la trame).
-2. Le canvas WebGL2 charge la trame en texture, construit une pyramide de flou, puis dessine une passe composite par frame.
-3. Le curseur et les ressorts vivent hors React : une boucle `requestAnimationFrame` écrit des uniforms et variables CSS. Zéro `setState` par pixel.
+1. Rust captures the desktop behind the window (DXGI) and serves raw BGRA frames through a `glass://capture` scheme (`X-Inner` header = the pill rect inside the frame).
+2. The WebGL2 canvas uploads the frame as a texture, builds a blur pyramid, then draws one composite pass per frame.
+3. The cursor and springs live outside React: a `requestAnimationFrame` loop writes uniforms and CSS variables. Zero `setState` per pixel.
 
-## Optique (GLSL)
+## Optics (GLSL)
 ```glsl
-// d = SDF signée de la rounded box (négative à l'intérieur)
-float s = clamp(-d / (18.0 * u_dpr), 0.0, 1.0);          // ménisque convexe de 18 px
+// d = signed rounded-box SDF (negative inside)
+float s = clamp(-d / (18.0 * u_dpr), 0.0, 1.0);          // 18 px convex meniscus
 float h = sqrt(max(0.0, 1.0 - (1.0 - s) * (1.0 - s)));
 float rimF = 1.0 - h;
 float bend = pow(rimF, 1.85);
-vec2 uv = puv - n * bend * u_refract * (1.0 + 0.35 * prox) / pill_size + scatter; // réfraction vers l'intérieur
+vec2 uv = puv - n * bend * u_refract * (1.0 + 0.35 * prox) / pill_size + scatter; // inward refraction
 
-// dispersion chromatique : R et B écartés le long de la normale, ménisque seulement
+// chromatic dispersion: R and B pushed apart along the normal, meniscus only
 vec2 disp = n * mix(0.0024, 0.0040, prox) * rimF * vec2(1.0, pill_size.x / pill_size.y);
 float sharpMix = u_clarity * pow(rimF, 0.8);
 col.r = mix(frost(uv + disp).r, clear(uv + disp).r, sharpMix);
 col.g = mix(frost(uv).g,        clear(uv).g,        sharpMix);
 col.b = mix(frost(uv - disp).b, clear(uv - disp).b, sharpMix);
 
-// vibrance à luminance préservée
+// luminance-preserving vibrance
 float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
 col = max(mix(vec3(luma), col, u_vibrancy), 0.0);        // vibrancy ≈ 1.32
 ```
-Ajouter : liseré Fresnel de 1 px, biseau de lèvre haute, éclat sous le curseur, ombre portée dérivée de la SDF (couper l'ombre CSS quand le shader est actif).
+Add: a 1 px Fresnel edge, a top-lip bevel, a glint under the cursor, a drop shadow derived from the SDF (turn the CSS shadow off while the shader runs).
 
-## Déformation liquide au curseur
-- X du curseur via ressort critiquement amorti (`springStep`), plus vitesse, Y et enveloppe.
-- La SDF déformée sert à tout : gonflement ≈ +8,5 px au centre (gaussienne), pincements capillaires ≈ −1,8 px, inclinaison avec le mouvement, ≤ 2,7 px près du bord d'écran, extrémités étirées de 3 px.
-- Redessins composite seulement ; pyramide de flou mise en cache ; marge de 22 px autour de la pilule dans le canvas.
+## Liquid cursor deformation
+- Cursor X through a critically damped spring (`springStep`), plus velocity, Y and envelope.
+- The deformed SDF drives everything: ≈ +8.5 px swell at the centre (Gaussian), ≈ −1.8 px capillary pinches, lean with the motion, ≤ 2.7 px near the screen edge, ends stretched by 3 px.
+- Composite-only redraws; cached blur pyramid; 22 px margin around the pill in the canvas.
 
-## Voile et couleur dynamiques
-- Voile adaptatif : luminance moyenne du niveau le plus profond de la pyramide (petite relecture GPU par nouvelle trame), lissée sur 300 ms, exposée en `--lb-glass-lum` / `data-glass-bright` pour les ombres de premier plan.
-- Reflets et lueur du ménisque prennent la couleur de la musique (prop `ambient`, lissage ≈ 0,6 s, blanc si désactivé).
-- Curseur `Clair ↔ Givré` : `frostPreset(theme, level)`, 0 à 1, défaut 0,32.
+## Dynamic veil and colour
+- Adaptive veil: mean luminance of the deepest pyramid level (small GPU readback per new frame), eased over 300 ms, exposed as `--lb-glass-lum` / `data-glass-bright` for foreground shadows.
+- Highlights and the meniscus glow take the music colour (`ambient` prop, ≈ 0.6 s easing, white when off).
+- `Clear ↔ Frosted` slider: `frostPreset(theme, level)`, 0 to 1, default 0.32.
 
-## Capture DXGI
+## DXGI capture
 ```rust
 let duplication = output.DuplicateOutput(&device)?;
-// exclure sa propre fenêtre pour voir ce qui est derrière
-SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE); // revérifier toutes les 500 ms
+// exclude your own window to see what is behind it
+SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE); // re-check every 500 ms
 ```
-- Zone = rect de la pilule + 64 px de marge de flou. Une texture de staging réutilisée.
-- Gating `GetFrameDirtyRects` : ne publier que si un rect sale intersecte la zone, et rejeter les trames identiques à la précédente (sinon boucle à 30 fps car l'overlay salit son propre rect). Résultat : 0 % CPU/GPU au repos.
-- Pause totale (aucun device, aucune duplication) quand le thème n'est pas en verre ou que l'overlay est caché en plein écran.
-- Conséquence : l'overlay est invisible aux captures d'écran dans ce mode. Prévoir un repli fond d'écran (`PrintWindow(PW_RENDERFULLCONTENT)` sur `Progman`, toutes les 2 s).
+- Region = pill rect + 64 px blur margin. One reused staging texture.
+- `GetFrameDirtyRects` gating: publish only when a dirty rect intersects the region, and drop frames identical to the previous one (otherwise it loops at 30 fps because the overlay dirties its own rect). Result: 0 % CPU/GPU when idle.
+- Full pause (no device, no duplication) when the theme is not a glass one or the overlay is hidden in fullscreen.
+- Consequence: the overlay is invisible to screenshots in this mode. Provide a wallpaper fallback (`PrintWindow(PW_RENDERFULLCONTENT)` on `Progman`, every 2 s).
 
-## Vérification
-Script de maths : `node scripts/check-glass.mjs`. Accessibilité : repli sans WebGL (fond uni translucide) et `prefers-reduced-motion` coupe la déformation.
+## Verification
+Maths script: `node scripts/check-glass.mjs`. Accessibility: fallback without WebGL (flat translucent fill), and `prefers-reduced-motion` turns the deformation off.

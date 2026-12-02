@@ -1,53 +1,53 @@
 ---
 name: windows-native-system-modules
-description: Recettes Rust prêtes à l'emploi pour Windows 11 dans une app Tauri : mixeur audio WASAPI par application (IAudioSessionManager2), icônes de la zone de notification via IUIAutomation sans afficher la barre, lanceur d'applications avec cache LRU, détection Ethernet/Wi-Fi, stockage SQLite chiffré par DPAPI. À utiliser pour tout module système natif.
+description: Ready-to-use Rust recipes for Windows 11 in a Tauri app: per-app WASAPI audio mixer (IAudioSessionManager2), notification-area icons via IUIAutomation without showing the taskbar, app launcher with an LRU cache, Ethernet / Wi-Fi detection, SQLite storage encrypted with DPAPI. Use for any native system module.
 ---
 
-# Modules natifs Windows (Rust, crate `windows`)
+# Native Windows modules (Rust, `windows` crate)
 
-Source : WinGlass `src-tauri/src/win32/*`. Détails : `[[WinGlass - Modules natifs Windows]]`.
+Source: WinGlass `src-tauri/src/win32/*`. Details: `[[WinGlass - Modules natifs Windows]]`.
 
-## Mixeur audio WASAPI par application (`audio.rs`)
-- Un seul thread COM-MTA reçoit les commandes par canal (`CoInitializeEx` dans ce thread).
-- `IAudioEndpointVolumeCallback` pousse l'état (événement `audio:state`, aucun polling). `IMMNotificationClient` rebranche sur changement d'appareil par défaut.
-- `IAudioSessionManager2` liste les sessions ; regrouper par exécutable avec une fonction pure testée :
+## Per-app WASAPI audio mixer (`audio.rs`)
+- One COM-MTA thread receives commands over a channel (`CoInitializeEx` in that thread).
+- `IAudioEndpointVolumeCallback` pushes the state (`audio:state` event, no polling). `IMMNotificationClient` rebinds when the default device changes.
+- `IAudioSessionManager2` lists the sessions; group them by executable with a pure, tested function:
 ```rust
 for r in raw.iter().filter(|r| !r.expired) {
     let key = group_key(r);
-    // fusionner : pids, active |= , muted &= (muet seulement si toutes le sont), volume = max
+    // merge: pids, active |= , muted &= (muted only if all are), volume = max
 }
 ```
-- Changer d'appareil par défaut : `IPolicyConfig` non documenté, pour les trois rôles.
-- UI : la molette ne change un volume que sur un curseur (écouteur natif non passif).
+- Switch the default device: undocumented `IPolicyConfig`, for all three roles.
+- UI: the wheel only changes a volume over a slider (native non-passive listener).
 
-## Barre d'état silencieuse via `IUIAutomation` (`tray_icons.rs`)
-Règle : ne jamais afficher, cibler ni cliquer la zone de notification Windows.
-1. Liste : `HKCU\Control Panel\NotifyIconSettings` filtré sur les processus actifs (chemins Known-Folder GUID développés).
-2. Noms UIA seulement si Windows expose déjà la zone ; Windows 10 : `ToolbarWindow32` + `TRAYDATA`.
-3. Action : restaurer + focus, puis `Invoke` UIA silencieux, puis rappel Win10, puis relance de l'exe ; Quitter = `WM_CLOSE` puis terminaison des restes.
+## Silent tray via `IUIAutomation` (`tray_icons.rs`)
+Rule: never show, target or click the Windows notification area.
+1. List: `HKCU\Control Panel\NotifyIconSettings` filtered to running processes (Known-Folder GUID paths expanded).
+2. UIA names only when Windows already exposes the area; Windows 10: `ToolbarWindow32` + `TRAYDATA`.
+3. Action: restore + focus, then silent UIA `Invoke`, then the Win10 callback, then relaunch the exe; Quit = `WM_CLOSE`, then terminate leftovers.
 ```rust
 use windows::Win32::UI::Accessibility::{CUIAutomation, IUIAutomation, IUIAutomationInvokePattern};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx};
 ```
 
-## Lanceur d'applications + cache LRU (`app_search.rs`, `lru.rs`)
-Index : Menu Démarrer ×2, Bureau ×2, tous les éléments `AppsFolder` (MSIX/Store, cible `shell:AppsFolder\<AUMID>`), App Paths HKCU/HKLM. TTL 60 s, revalidation en arrière-plan. Recherche floue, préfixe, initiales. Jamais Win+S ni SearchHost. Chemins tapés (`C:\…`, `%VAR%`, `~`, jamais `\\serveur`) : `complete_path` ; un dossier s'ouvre dans Explorer, un fichier est sélectionné, jamais exécuté.
+## App launcher + LRU cache (`app_search.rs`, `lru.rs`)
+Index: Start Menu ×2, Desktop ×2, every `AppsFolder` item (MSIX/Store, target `shell:AppsFolder\<AUMID>`), App Paths HKCU/HKLM. 60 s TTL, background revalidation. Fuzzy, prefix and initials search. Never Win+S or SearchHost. Typed paths (`C:\…`, `%VAR%`, `~`, never `\\server`): `complete_path`; a folder opens in Explorer, a file is selected, never executed.
 ```rust
 pub struct LruCache<V> { capacity: usize, tick: u64, entries: HashMap<String, (V, u64)> }
-// get : met à jour le tick ; insert : si plein, évince l'entrée au tick minimal
+// get: bumps the tick; insert: when full, evicts the entry with the lowest tick
 ```
-Cache d'icônes `HICON→PNG` : LRU de 64 entrées.
+`HICON→PNG` icon cache: 64-entry LRU.
 
-## Réseau Ethernet / Wi-Fi (`telemetry.rs`)
-`GetBestInterface` vers une adresse publique (lecture de la table de routage, aucun paquet envoyé), puis `GetAdaptersAddresses`. Derrière un VPN : adaptateur physique actif avec passerelle, filaire d'abord. `classify` est pure et testée, retourne `ethernet` / `wifi` / `disconnected`.
+## Ethernet / Wi-Fi network (`telemetry.rs`)
+`GetBestInterface` toward a public address (reads the routing table, sends no packet), then `GetAdaptersAddresses`. Behind a VPN: the active physical adapter with a gateway, wired first. `classify` is pure and tested, returns `ethernet` / `wifi` / `disconnected`.
 
 ## SQLite + DPAPI (`storage/db.rs`, `dpapi.rs`)
-- Base : `%APPDATA%\<app>\<app>.db`, `rusqlite` en `bundled`.
-- Secrets (clés API, URL, jetons) : uniquement blobs DPAPI en base64 dans une table `secrets`.
+- Database: `%APPDATA%\<app>\<app>.db`, `rusqlite` with `bundled`.
+- Secrets (API keys, URLs, tokens): only base64 DPAPI blobs in a `secrets` table.
 ```rust
 CryptProtectData(&input, w!("<app> secret"), Some(&entropy), None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut output)
 ```
-- Aucune clé inventée, aucune télémétrie externe. Les jetons OAuth viennent des fichiers des CLI officiels, ne quittent pas le processus ; refresh token à usage unique : rafraîchissements sérialisés, réécriture atomique.
+- No invented keys, no external telemetry. OAuth tokens come from the official CLIs' files and never leave the process; single-use refresh token: serialised refreshes, atomic rewrite.
 
 ## Tests
-Logique de décision en fonctions pures (`group_sessions`, `classify`, LRU) : `cd src-tauri && cargo test --lib`.
+Decision logic as pure functions (`group_sessions`, `classify`, LRU): `cd src-tauri && cargo test --lib`.
