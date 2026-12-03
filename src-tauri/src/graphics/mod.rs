@@ -46,6 +46,15 @@ pub fn set_rect(rect: RECT) {
     dxgi_capture::set_rect(rect);
 }
 
+/// The dock window moved (see `dxgi_capture::follow_window`).
+pub fn follow_window(from: RECT, to: RECT, ratio: f64) {
+    dxgi_capture::follow_window(from, to, ratio);
+}
+
+pub fn frame_seq() -> u64 {
+    dxgi_capture::frame_seq()
+}
+
 /// Track the Settings window (excluded from capture, captured behind); `None` once it is destroyed.
 pub fn set_panel(hwnd: isize, rect: Option<RECT>) {
     dxgi_capture::set_panel(hwnd, rect);
