@@ -157,7 +157,7 @@ function OptionRow(props: { icon: LucideIcon; label: string; title: string; chec
       className="lb-row flex min-w-0 items-center gap-2.5 py-1.5 ps-2.5 pe-2"
       style={{ borderRadius: INNER, background: "rgb(255 255 255 / 0.05)", boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.07)", opacity: busy ? 0.6 : 1 }}
     >
-      <Icon size={16} strokeWidth={STROKE} className="shrink-0" style={{ color: checked ? "var(--lb-accent)" : "var(--lb-muted)" }} />
+      <Icon size={16} strokeWidth={STROKE} className="shrink-0" style={{ color: checked ? "var(--lb-text)" : "var(--lb-muted)" }} />
       <span className="min-w-0 flex-1 truncate text-[12px] font-medium">{label}</span>
       {onMore && (
         <button data-testid={`${testId}-more`} className="lb-icon-btn lb-focus h-6 w-6 shrink-0" style={{ borderRadius: INNER - 4 }} aria-label={moreLabel} title={moreLabel} onClick={onMore}>
