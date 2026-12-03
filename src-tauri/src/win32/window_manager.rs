@@ -1121,8 +1121,16 @@ fn move_dock_to(app: &AppHandle, monitor_name: String) {
         hide_overlay(d);
     }
     relayout_and_broadcast(app);
-    // shortcut: fixed wait for WebView2 to repaint at the new size, raise it if a stale frame still shows.
-    std::thread::sleep(Duration::from_millis(150));
+    // The DPI change may resize the window again once it lands: lay it out a second time.
+    std::thread::sleep(Duration::from_millis(80));
+    relayout_and_broadcast(app);
+    // Un-slide it and resume the capture while still hidden: the webview reports its new glass rect and
+    // the first frame of the new screen is ready, so it never appears over the old screen's backdrop.
+    emit_hidden(app, false, false);
+    graphics::set_paused(false);
+    // shortcut: fixed wait for the rect report (50 ms after the layout) + a forced capture + the redraw;
+    // raise it if the old backdrop still flashes.
+    std::thread::sleep(Duration::from_millis(350));
     if let Some(d) = &dock {
         show_no_activate(d);
     }
