@@ -1114,7 +1114,18 @@ fn move_dock_to(app: &AppHandle, monitor_name: String) {
         settings.monitor = Some(monitor_name);
         let _ = settings.save(&state.db);
     }
+    // Hidden while it jumps: resized and moved in two steps (and re-scaled for the other screen's DPI),
+    // the visible dock flashed across both monitors mid-move.
+    let dock = app.get_webview_window("dock");
+    if let Some(d) = &dock {
+        hide_overlay(d);
+    }
     relayout_and_broadcast(app);
+    // shortcut: fixed wait for WebView2 to repaint at the new size, raise it if a stale frame still shows.
+    std::thread::sleep(Duration::from_millis(150));
+    if let Some(d) = &dock {
+        show_no_activate(d);
+    }
 }
 
 /// Tell the webviews whether to slide away. Global events: the JS `listen()` used by DataHub does
