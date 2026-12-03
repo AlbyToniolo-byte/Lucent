@@ -1204,6 +1204,9 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                 }
                 // Auto-hide pauses (the dock slides back in) while the desktop is in front or the
                 // dock's screen has no app window left (focus may sit on another screen).
+                // The setting itself: while « visible on desktop » pins the dock, the pointer can still
+                // take it to another screen's edge.
+                let auto_setting = auto_on;
                 let auto_on = auto_on && !(on_desktop && (screen_empty || desktop_in_front(foreground_info(unsafe { GetForegroundWindow() }).as_ref())));
                 // Edge hover never reveals the dock over a fullscreen app (aim flicks); only the opt-in
                 // long dwell peeks it, until the cursor leaves the dock again.
@@ -1248,7 +1251,13 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                 if hide_now == hidden {
                     if !hidden {
                         // Auto-hide only runs while no fullscreen app already has the dock hidden.
-                        let sample = if auto_on { sample_auto_hide(&app, dock_hwnd, edge) } else { Some((AutoHideSample::default(), None, true)) };
+                        let sample = if auto_on {
+                            sample_auto_hide(&app, dock_hwnd, edge)
+                        } else if auto_setting {
+                            sample_auto_hide(&app, dock_hwnd, edge).map(|(_, move_to, near)| (AutoHideSample::default(), move_to, near))
+                        } else {
+                            Some((AutoHideSample::default(), None, true))
+                        };
                         let sample = sample.map(|(s, move_to, near)| {
                             // Mid-slide the state machine needs its fine steps; otherwise poll by distance.
                             auto_poll = if near || matches!(auto.phase, AutoHidePhase::Leaving(_)) { AUTO_HIDE_POLL } else { AUTO_HIDE_IDLE_POLL };
