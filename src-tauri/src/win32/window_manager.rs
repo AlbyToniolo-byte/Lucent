@@ -1122,6 +1122,7 @@ fn move_dock_to(app: &AppHandle, monitor_name: String) {
     // Hidden while it jumps: resized and moved in two steps (and re-scaled for the other screen's DPI),
     // the visible dock flashed across both monitors mid-move.
     let dock = app.get_webview_window("dock");
+    let before = dock.as_ref().and_then(|d| Some((window_rect(d)?, d.scale_factor().ok()?)));
     if let Some(d) = &dock {
         hide_overlay(d);
     }
@@ -1129,16 +1130,31 @@ fn move_dock_to(app: &AppHandle, monitor_name: String) {
     // The DPI change may resize the window again once it lands: lay it out a second time.
     std::thread::sleep(Duration::from_millis(80));
     relayout_and_broadcast(app);
-    // Un-slide it and resume the capture while still hidden: the webview reports its new glass rect and
-    // the first frame of the new screen is ready, so it never appears over the old screen's backdrop.
+    // Point the capture at the new screen from here: the hidden webview's own rect report can come
+    // seconds late, and until then the glass showed the old screen's backdrop.
+    let seq = graphics::frame_seq();
+    if let (Some((from, old_scale)), Some(d)) = (before, &dock) {
+        if let (Some(to), Ok(new_scale)) = (window_rect(d), d.scale_factor()) {
+            graphics::follow_window(from, to, new_scale / old_scale);
+        }
+    }
     emit_hidden(app, false, false);
     graphics::set_paused(false);
-    // shortcut: fixed wait for the rect report (50 ms after the layout) + a forced capture + the redraw;
-    // raise it if the old backdrop still flashes.
-    std::thread::sleep(Duration::from_millis(350));
+    // Show it once the new screen's first frame is in (+ a beat for the webview to draw it).
+    let start = std::time::Instant::now();
+    while graphics::frame_seq() == seq && start.elapsed() < Duration::from_millis(800) {
+        std::thread::sleep(Duration::from_millis(15));
+    }
+    std::thread::sleep(Duration::from_millis(60));
     if let Some(d) = &dock {
         show_no_activate(d);
     }
+}
+
+fn window_rect(window: &WebviewWindow) -> Option<RECT> {
+    let mut r = RECT::default();
+    unsafe { GetWindowRect(HWND(window.hwnd().ok()?.0 as *mut core::ffi::c_void), &mut r) }.ok()?;
+    Some(r)
 }
 
 /// Tell the webviews whether to slide away. Global events: the JS `listen()` used by DataHub does

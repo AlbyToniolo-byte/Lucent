@@ -191,6 +191,26 @@ pub fn set_rect(rect: RECT) {
     }
 }
 
+/// The dock window moved from `from` to `to` (screen rects, physical px; `ratio` = new / old DPI
+/// scale): carry the pill rect along, same offset from the window centre, so the capture targets the
+/// new screen at once. The hidden webview reports its own rect late (timers are throttled while hidden).
+pub fn follow_window(from: RECT, to: RECT, ratio: f64) {
+    let Some(pill) = *CAPTURE_RECT.lock() else { return };
+    set_rect(moved_rect(&pill, &from, &to, ratio));
+}
+
+fn moved_rect(pill: &RECT, from: &RECT, to: &RECT, ratio: f64) -> RECT {
+    let centre = |r: &RECT| ((r.left + r.right) as f64 / 2.0, (r.top + r.bottom) as f64 / 2.0);
+    let ((fx, fy), (tx, ty)) = (centre(from), centre(to));
+    let map = |v: i32, f: f64, t: f64| (t + (v as f64 - f) * ratio).round() as i32;
+    RECT { left: map(pill.left, fx, tx), top: map(pill.top, fy, ty), right: map(pill.right, fx, tx), bottom: map(pill.bottom, fy, ty) }
+}
+
+/// Sequence number of the latest dock frame (0 = none yet).
+pub fn frame_seq() -> u64 {
+    LATEST.lock().seq
+}
+
 /// Pause while the dock is hidden behind a fullscreen app; resume with a fresh full frame.
 pub fn set_paused(paused: bool) {
     if PAUSED.swap(paused, Ordering::SeqCst) != paused {
@@ -767,6 +787,18 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn moved_rect_keeps_the_offset_from_the_window_centre() {
+        // Bottom dock, 1920 wide window at x=0 -> 3840 wide window at x=1920, same DPI.
+        let pill = RECT { left: 760, top: 1000, right: 1160, bottom: 1060 };
+        let from = RECT { left: 0, top: 960, right: 1920, bottom: 1080 };
+        let to = RECT { left: 1920, top: 2040, right: 5760, bottom: 2160 };
+        assert_eq!(moved_rect(&pill, &from, &to, 1.0), RECT { left: 3640, top: 2080, right: 4040, bottom: 2140 });
+        // Twice the DPI: the pill doubles around the new centre.
+        let to2 = RECT { left: 1920, top: 1920, right: 5760, bottom: 2160 };
+        assert_eq!(moved_rect(&pill, &from, &to2, 2.0), RECT { left: 3440, top: 2000, right: 4240, bottom: 2120 });
+    }
 
     #[test]
     fn inner_rect_locates_the_pill_inside_the_padded_capture() {
