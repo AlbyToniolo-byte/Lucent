@@ -670,6 +670,7 @@ pub fn start(app: AppHandle) {
 
                 let presented = info.AccumulatedFrames > 0 && info.LastPresentTime != 0;
                 // After a resume (auto-hide reveal, fullscreen exit) the first frame can be black.
+                let wanted_full = dock_force;
                 let dock_force = dock_force && {
                     let (read, give_up) = forced_read(presented, &mut blank_tries);
                     if give_up {
@@ -725,6 +726,14 @@ pub fn start(app: AppHandle) {
                 drop(resource);
                 unsafe {
                     let _ = cap.duplication.ReleaseFrame();
+                }
+                // A forced refresh that got an image-less frame (often just the pointer moving, e.g. onto
+                // the other screen) re-creates the duplication: its first frame carries the whole current
+                // desktop. Waiting on the same one kept the previous screen's backdrop until that
+                // desktop next changed.
+                if wanted_full && !dock_force && FORCE_FULL.load(Ordering::SeqCst) {
+                    capture = None;
+                    continue;
                 }
                 // Cap the loop at MAX_FPS whether or not a region changed: changes elsewhere on screen
                 // (video, scrolling) would otherwise wake this thread at the refresh rate. DXGI

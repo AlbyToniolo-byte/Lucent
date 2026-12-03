@@ -1,14 +1,17 @@
 // Pinned taskbar shortcuts + live top-level windows, with running / focused indicator dots.
 // Click: launch (not running) · focus / minimize (one window) · window list (several windows).
-// Middle-click: start a new instance. Hover a running app: live window previews (WindowPreviewCard).
+// Middle-click: open the app if it is not running, close its windows (WM_CLOSE, never a kill) if it is.
+// Wheel over a running app: that app's mixer volume (`appVolumeStep` per notch) with a "45 %" chip.
+// Hover a running app: live window previews (WindowPreviewCard).
 // Drop files from Explorer on an icon: open them with that app (`open_files_with`).
 // Right-click: Open / close windows · Pin to / Unpin from WinGlass. Order is stable: pins first (their saved
 // order), then unpinned apps in launch order (backend `LAUNCH_ORDER`); focus only moves the indicator.
 // Drag a pinned icon along the strip to reorder the pins (`reorder_pins`); a click without a drag stays a click.
+// `appsMax` (settings) caps how many icons are shown.
 
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { AppWindow as AppWindowIcon, Clock, FolderOpen, Pin, PinOff, ShieldCheck, X } from "lucide-react";
+import { AppWindow as AppWindowIcon, Clock, FolderOpen, Pin, PinOff, ShieldCheck, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { Popover } from "../components/ui";
@@ -17,7 +20,8 @@ import { getHub, useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
 import { errorMessage, ipc, subscribe } from "../lib/ipc";
 import { usePreview, useSettings } from "../lib/hooks";
-import type { AppEntry, RecentItem, WidgetProps } from "../types/winglass";
+import { exeKey, orderApps, stepVolume } from "../lib/dockApps";
+import type { AppAudio, AppEntry, RecentItem, WidgetProps } from "../types/winglass";
 
 /** Successful icons only; misses are retried (the backend may be busy or the file still loading). */
 const iconCache = new Map<string, string>();
@@ -81,10 +85,23 @@ function useIcon(key: string): string | null {
 
 type ScreenRect = [number, number, number, number];
 /** A dock element's rect in physical screen px, given the dock window's inner position. */
-function toScreen(r: DOMRect, origin: { x: number; y: number }): ScreenRect {
-  const d = devicePixelRatio;
+/** The dock's client origin (physical px) and its real CSS -> physical scale: the client width over
+ *  `innerWidth`, never `devicePixelRatio` alone (stale or zoomed on mixed-DPI setups). Bounding rects are
+ *  viewport coordinates, so this holds in RTL too. */
+async function screenOrigin(): Promise<{ x: number; y: number; scale: number }> {
+  const win = getCurrentWindow();
+  const [o, s] = await Promise.all([win.innerPosition(), win.innerSize()]);
+  return { x: o.x, y: o.y, scale: window.innerWidth > 0 ? s.width / window.innerWidth : devicePixelRatio };
+}
+
+function toScreen(r: DOMRect, origin: { x: number; y: number; scale: number }): ScreenRect {
+  const d = origin.scale;
   return [origin.x + r.left * d, origin.y + r.top * d, origin.x + r.right * d, origin.y + r.bottom * d].map(Math.round) as ScreenRect;
 }
+
+/** Mixer sessions, re-read at most every 2 s while the wheel turns (shared by every icon). */
+let audioSessions: { list: AppAudio[]; at: number } = { list: [], at: 0 };
+
 
 /** First hover waits this long; moving to an adjacent running app while a card is open is instant. */
 const PREVIEW_DELAY_MS = 200;
@@ -152,13 +169,47 @@ function AppButton(props: {
   /** The icon on screen (physical px): where the genie minimizes to and restores from. */
   const iconRect = async (): Promise<ScreenRect | undefined> => {
     const el = ref.current?.querySelector("[data-mag-icon]");
-    const origin = await getCurrentWindow().innerPosition().catch(() => null);
+    const origin = await screenOrigin().catch(() => null);
     return el && origin ? toScreen(el.getBoundingClientRect(), origin) : undefined;
   };
   const activate = (hwnd: number) =>
     void iconRect()
       .then((rect) => ipc.activateWindow(hwnd, getHub().settings?.macosWindowAnimation === false ? undefined : rect))
       .catch((e) => onError(errorMessage(e)));
+
+  // The click minimizes when this window is in front: its genie snapshot starts on the press.
+  const press = () => {
+    if (app.windows.length === 1 && !app.windows[0].isMinimized && getHub().settings?.macosWindowAnimation !== false) {
+      void ipc.geniePrepare(app.windows[0].hwnd).catch(() => undefined);
+    }
+  };
+
+  // Wheel: this app's own mixer volume. A stopped app keeps the dock's horizontal scroll.
+  const [chip, setChip] = useState<number | "none" | null>(null);
+  const chipTimer = useRef(0);
+  const lastWheel = useRef(0);
+  useEffect(() => () => window.clearTimeout(chipTimer.current), []);
+  const showChip = (v: number | "none") => {
+    setChip(v);
+    window.clearTimeout(chipTimer.current);
+    chipTimer.current = window.setTimeout(() => setChip(null), 1200);
+  };
+  const inPreview = usePreview();
+  const onWheel = async (e: React.WheelEvent) => {
+    if (inPreview || !running || e.deltaY === 0) return;
+    e.stopPropagation();
+    const now = performance.now();
+    if (now - lastWheel.current < 25) return; // one step per notch, not per trackpad sample
+    lastWheel.current = now;
+    if (Date.now() - audioSessions.at > 2000) audioSessions = { list: await ipc.getAudioSessions().catch(() => []), at: Date.now() };
+    const key = app.exePath ? exeKey(app.exePath) : "";
+    const session = key ? audioSessions.list.find((a) => !a.isSystem && exeKey(a.exe) === key) : undefined;
+    if (!session) return showChip("none");
+    session.volume = stepVolume(session.volume, e.deltaY, getHub().settings?.appVolumeStep ?? 5);
+    showChip(session.volume);
+    ipc.setAppVolume(session.pid, session.volume).catch((err) => onError(errorMessage(err)));
+  };
+  const closeAll = () => app.windows.forEach((w) => ipc.closeAppWindow(w.hwnd).catch((e) => onError(errorMessage(e))));
 
   const click = () => {
     if (consumeDragClick()) return;
@@ -189,7 +240,7 @@ function AppButton(props: {
           id: "close",
           label: app.windows.length === 1 ? t("apps.closeWindow") : t("apps.closeWindows"),
           icon: X,
-          onSelect: () => app.windows.forEach((w) => ipc.closeAppWindow(w.hwnd).catch((e) => onError(errorMessage(e)))),
+          onSelect: closeAll,
         }]
       : []),
     pinned
@@ -219,11 +270,16 @@ function AppButton(props: {
         }}
         title={app.windows.length === 1 ? app.windows[0].title : app.name}
         onPointerDown={(e) => {
-          if (!onDragStart || e.button !== 0) return;
+          if (e.button !== 0) return;
+          press();
+          if (!onDragStart) return;
           // Our own reorder: not the dock's widget drag / edge snap.
           e.stopPropagation();
           onDragStart(app, e);
         }}
+        onWheel={(e) => void onWheel(e)}
+        // No autoscroll cursor on the middle button.
+        onMouseDown={(e) => e.button === 1 && e.preventDefault()}
         onClick={click}
         onPointerEnter={(e) => onHoverStart(app, e.currentTarget)}
         onPointerLeave={onHoverEnd}
@@ -237,7 +293,10 @@ function AppButton(props: {
           if (app.exePath) void ipc.appRecentFiles(app.exePath).then(setRecent).catch(() => undefined);
         }}
         onAuxClick={(e) => {
-          if (e.button === 1) launch(true);
+          if (e.button !== 1) return;
+          onDismissPreview();
+          if (running) closeAll();
+          else launch();
         }}
       >
         <span
@@ -268,13 +327,18 @@ function AppButton(props: {
             transition: "width 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 160ms ease",
           }}
         />
+        {chip !== null && (
+          <span aria-live="polite" className="lb-media-volume pointer-events-none" style={{ inset: 2, padding: 0, borderRadius: 10 }}>
+            {chip === "none" ? <VolumeX size={15} strokeWidth={2.4} aria-label={t("apps.noAudio", { name: app.name })} /> : <span className="tabular-nums">{chip}%</span>}
+          </span>
+        )}
       </button>
       <Popover anchor={ref} open={menu} onClose={() => setMenu(false)} width={260}>
         <div className="mb-1 truncate px-1 font-semibold">{app.name}</div>
         {app.windows.map((w) => (
           <button
             key={w.hwnd}
-            className="lb-card flex w-full items-center gap-2 rounded-lg border-none px-2 py-1.5 text-left"
+            className="lb-card flex w-full items-center gap-2 rounded-lg border-none px-2 py-1.5 text-start"
             onClick={() => {
               setMenu(false);
               activate(w.hwnd);
@@ -284,7 +348,7 @@ function AppButton(props: {
             <span className={`truncate ${w.isMinimized ? "lb-muted" : ""}`}>{w.title}</span>
           </button>
         ))}
-        <button className="lb-card mt-1 w-full rounded-lg border-none px-2 py-1.5 text-left lb-muted" onClick={() => { setMenu(false); launch(true); }}>
+        <button className="lb-card mt-1 w-full rounded-lg border-none px-2 py-1.5 text-start lb-muted" onClick={() => { setMenu(false); launch(true); }}>
           {t("apps.newWindow")}
         </button>
       </Popover>
@@ -336,6 +400,7 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   const hovered = hover ? apps.find((a) => a.id === hover.id && a.windows.length > 0) : undefined;
 
+
   // Where each listed window's icon sits, so a click on the window's own minimize button can run the
   // genie without a round trip (backend `set_dock_icon_rects`). Sent only when it changed; empty
   // while the dock is hidden behind a fullscreen app.
@@ -344,8 +409,7 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   useEffect(() => {
     if (preview) return;
     let alive = true;
-    void getCurrentWindow()
-      .innerPosition()
+    void screenOrigin()
       .then((origin) => {
         if (!alive) return;
         const icons = getHub().fullscreen || !genie
@@ -484,10 +548,11 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
     [preview, vertical, dismissPreview, reload],
   );
 
+  const appsMax = useSettings()?.appsMax ?? 0;
   // While dragging, the pins are shown in the dragged order.
   const shown = drag
     ? [...drag.order.map((id) => apps.find((a) => a.id === id)).filter((a): a is AppEntry => !!a), ...apps.filter((a) => !drag.order.includes(a.id))]
-    : apps;
+    : orderApps(apps, [], preview ? 0 : appsMax);
 
   return (
     <div className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>

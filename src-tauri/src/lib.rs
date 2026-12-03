@@ -36,6 +36,7 @@ pub struct AppState {
 /// Restore the native taskbar and exit the process.
 pub fn restore_and_quit(app: &AppHandle, reason: &str) {
     win32::exit_log(&format!("quit: {reason}"));
+    win32::win_key::set_enabled(app, None);
     taskbar::restore_for_exit();
     win32::arm_exit_watchdog();
     app.exit(0);
@@ -192,6 +193,8 @@ pub fn run() {
             commands::reorder_pins,
             commands::get_app_icon,
             commands::activate_window,
+            commands::genie_prepare,
+            commands::preview_window_animation,
             commands::launch_app,
             commands::open_files_with,
             commands::set_dock_icon_rects,
@@ -225,6 +228,7 @@ pub fn run() {
             commands::get_app_window_previews,
             commands::focus_app_window,
             commands::close_app_window,
+            commands::set_win_key_search,
             commands::cycle_keyboard_layout,
             commands::get_providers,
             commands::refresh_provider,
@@ -348,7 +352,7 @@ pub fn run() {
                 }
             }));
 
-            win32::genie::set_style(&settings.window_animation_style);
+            win32::genie::set_style(&settings.window_animation_style, &settings.window_animation_speed);
             win32::genie::set_title_bar_hook(settings.macos_window_animation);
             win32::os::set_eco_setting(settings.eco_mode);
             window_manager::start_hit_testing();
@@ -390,6 +394,7 @@ pub fn run() {
                 win32::exit_log("run loop exit");
                 // Global hooks go before the process: each is removed on the thread that set it.
                 win32::genie::set_title_bar_hook(false);
+                win32::win_key::set_enabled(_app, None);
                 sentinel::stop();
             }
             taskbar::restore_for_exit();
