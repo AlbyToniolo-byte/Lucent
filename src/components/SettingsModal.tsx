@@ -6,6 +6,8 @@
 
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -34,6 +36,7 @@ import {
 import { getVersion } from "@tauri-apps/api/app";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { BrandGlyph } from "./ui";
+import { AppIcon } from "./AppIcon";
 import { LiquidGlassToggle } from "./LiquidGlassToggle";
 import { PanelBackdrop, type BackdropState } from "./PanelBackdrop";
 import { MotionPresets, TintDrop } from "./SetupWizard";
@@ -48,9 +51,10 @@ import { patchSettings, useSettings } from "../lib/hooks";
 import { clamp, formatPercent } from "../lib/format";
 import { broadcast, errorMessage, ipc, subscribe } from "../lib/ipc";
 import { useAmbientColors } from "../lib/useAmbient";
+import { APP_VOLUME_STEPS, moveId, orderApps } from "../lib/dockApps";
 import { CitySearch } from "../widgets/WeatherWidget";
 import { PRAYER_METHODS, PrayerAlertControls, PrayerPlacePicker } from "../widgets/PrayerTimesWidget";
-import type { AccountStatus, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode } from "../types/winglass";
+import type { AccountStatus, AppEntry, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode } from "../types/winglass";
 
 type Tab = "general" | "appearance" | "widgets" | "modules" | "calendar" | "accounts" | "integrations" | "automations" | "advanced";
 
@@ -89,8 +93,10 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "general", label: "settings.visibleOnDesktop", hint: "settings.visibleOnDesktopHint" },
   { tab: "general", label: "settings.hideFullscreen", hint: "settings.hideFullscreenHint" },
   { tab: "general", label: "settings.macosWindowAnimation", hint: "settings.macosWindowAnimationHint" },
+  { tab: "general", label: "settings.animSpeed", hint: "settings.animSpeedHint" },
   { tab: "general", label: "settings.launchAtLogin" },
   { tab: "general", label: "settings.ecoMode", hint: "settings.ecoModeHint" },
+  { tab: "general", label: "settings.winKeySearch", hint: "settings.winKeySearchHint" },
   { tab: "widgets", label: "settings.addWidgets", hint: "settings.addWidgetsDesc" },
   { tab: "general", label: "settings.language" },
   { tab: "general", label: "settings.supportLabel", hint: "settings.supportHint" },
@@ -106,6 +112,9 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "appearance", label: "settings.accent" },
   { tab: "widgets", label: "settings.units" },
   { tab: "widgets", label: "settings.appsScope", hint: "settings.appsScopeHint" },
+  { tab: "widgets", label: "settings.appsMax", hint: "settings.appsMaxHint" },
+  { tab: "widgets", label: "settings.appVolumeStep", hint: "settings.appVolumeStepHint" },
+  { tab: "widgets", label: "settings.appOrder", hint: "settings.appOrderHint" },
   { tab: "modules", label: "recipes.title", hint: "recipes.desc" },
   { tab: "modules", label: "modules.title", hint: "modules.desc" },
   { tab: "widgets", label: "settings.pomodoroMinutes" },
@@ -381,11 +390,28 @@ function GeneralTab({ s }: { s: Settings }) {
         <div className="pb-2.5">
           <MotionPresets s={s} withNone />
         </div>
+        {s.macosWindowAnimation && s.windowAnimationStyle !== "none" && (
+          <Row label={t("settings.animSpeed")} hint={t("settings.animSpeedHint")}>
+            <div className="flex items-center gap-2">
+              <Segmented
+                value={s.windowAnimationSpeed ?? "normal"}
+                options={(["fast", "normal", "smooth"] as const).map((v) => ({ value: v, label: t(`anim.speed.${v}`) }))}
+                onChange={(v) => update((x) => ({ ...x, windowAnimationSpeed: v }))}
+              />
+              <button className="lgs-btn lb-focus shrink-0 rounded-full border-none px-3 py-1 text-[12px] font-semibold" onClick={() => void ipc.previewWindowAnimation().catch(() => undefined)}>
+                {t("anim.preview")}
+              </button>
+            </div>
+          </Row>
+        )}
         <Row label={t("settings.launchAtLogin")}>
           <Toggle label={t("settings.launchAtLogin")} checked={s.launchAtLogin} onChange={(v) => update((x) => ({ ...x, launchAtLogin: v }))} />
         </Row>
         <Row label={t("settings.ecoMode")} hint={t("settings.ecoModeHint")}>
           <Toggle label={t("settings.ecoMode")} checked={s.ecoMode} onChange={(v) => update((x) => ({ ...x, ecoMode: v }))} />
+        </Row>
+        <Row label={t("settings.winKeySearch")} hint={t("settings.winKeySearchHint")}>
+          <Toggle label={t("settings.winKeySearch")} checked={s.winKeySearch === true} onChange={(v) => update((x) => ({ ...x, winKeySearch: v }))} />
         </Row>
       </Section>
       <Section span={1} title={t("settings.taskbar")} description={t("settings.taskbarDesc")}>
@@ -486,7 +512,7 @@ function AppearanceTab({ s }: { s: Settings }) {
                 role="radio"
                 aria-checked={active}
                 data-testid={`glass-style-${id}`}
-                className="lb-focus flex items-center gap-2 rounded-full border-none py-1 pl-1 pr-3 text-[12px]"
+                className="lb-focus flex items-center gap-2 rounded-full border-none py-1 ps-1 pe-3 text-[12px]"
                 style={{
                   background: active ? "color-mix(in srgb, var(--set-accent) 26%, transparent)" : "rgb(255 255 255 / 0.06)",
                   boxShadow: active ? "inset 0 0 0 1px var(--set-accent)" : "inset 0 0 0 1px rgb(255 255 255 / 0.1)",
@@ -610,6 +636,54 @@ function AppearanceTab({ s }: { s: Settings }) {
   );
 }
 
+/** The dock's app icons in order, with move buttons (keyboard alternative to dragging them on the dock). */
+function AppOrderSection({ s }: { s: Settings }) {
+  const { t } = useI18n();
+  const [apps, setApps] = useState<AppEntry[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const load = () => void ipc.listApps().then((a) => alive && setApps(a)).catch(() => undefined);
+    load();
+    const timer = window.setInterval(load, 3000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+  const ordered = orderApps(apps, s.appOrder ?? []);
+  const max = s.appsMax ?? 0;
+  const move = (from: number, to: number) => update((x) => ({ ...x, appOrder: moveId(ordered.map((a) => a.id), from, to) }));
+  const arrow = "lgs-btn lb-focus flex h-7 w-7 items-center justify-center rounded-full border-none disabled:opacity-35";
+  return (
+    <Section
+      title={t("settings.appOrder")}
+      description={t("settings.appOrderHint")}
+      aside={
+        <button className="lgs-btn lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold disabled:opacity-40" disabled={!s.appOrder?.length} onClick={() => update((x) => ({ ...x, appOrder: [] }))}>
+          {t("settings.appOrderReset")}
+        </button>
+      }
+    >
+      {ordered.length === 0 && <div className="py-2 text-[12px] lb-muted">{t("apps.none")}</div>}
+      <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
+        {ordered.map((a, i) => (
+          <li key={a.id} className="flex items-center gap-2.5 rounded-lg px-1 py-1" style={{ opacity: max > 0 && i >= max ? 0.45 : 1 }}>
+            <span className="w-5 shrink-0 text-end text-[11px] tabular-nums lb-muted">{i + 1}</span>
+            <AppIcon iconKey={a.iconKey} size={20} />
+            <span className="min-w-0 flex-1 truncate text-[12.5px]">{a.name}</span>
+            <button className={arrow} disabled={i === 0} aria-label={t("settings.moveUp", { name: a.name })} title={t("settings.moveUp", { name: a.name })} onClick={() => move(i, i - 1)}>
+              <ArrowUp size={14} strokeWidth={2.4} />
+            </button>
+            <button className={arrow} disabled={i === ordered.length - 1} aria-label={t("settings.moveDown", { name: a.name })} title={t("settings.moveDown", { name: a.name })} onClick={() => move(i, i + 1)}>
+              <ArrowDown size={14} strokeWidth={2.4} />
+            </button>
+          </li>
+        ))}
+      </ol>
+    </Section>
+  );
+}
+
 function WidgetsTab({ s }: { s: Settings }) {
   const { t } = useI18n();
   const p = s.providers;
@@ -639,7 +713,22 @@ function WidgetsTab({ s }: { s: Settings }) {
             onChange={(appsScope) => update((x) => ({ ...x, appsScope }))}
           />
         </Row>
+        <Row label={t("settings.appsMax")} hint={t("settings.appsMaxHint")}>
+          <Segmented
+            value={String(s.appsMax ?? 0)}
+            options={["0", "4", "6", "8", "10", "12"].map((v) => ({ value: v, label: v === "0" ? t("settings.appsMax.all") : v }))}
+            onChange={(v) => update((x) => ({ ...x, appsMax: Number(v) }))}
+          />
+        </Row>
+        <Row label={t("settings.appVolumeStep")} hint={t("settings.appVolumeStepHint")}>
+          <Segmented
+            value={String(s.appVolumeStep ?? 5)}
+            options={APP_VOLUME_STEPS.map((v) => ({ value: String(v), label: formatPercent(v) }))}
+            onChange={(v) => update((x) => ({ ...x, appVolumeStep: Number(v) }))}
+          />
+        </Row>
       </Section>
+      <AppOrderSection s={s} />
       <Section
         span={1}
         title={t("settings.weather")}
@@ -1202,7 +1291,7 @@ function CalendarTab() {
             {t("settings.removeFeeds")}
           </button>
         )}
-        <span className="ml-auto text-[12px] lb-muted">
+        <span className="ms-auto text-[12px] lb-muted">
           {result?.status === "ok" && t("settings.upcomingEvents", { count })}
           {result?.status === "simulated" && t("settings.simulationMode")}
           {result?.status === "error" && <span style={{ color: "var(--lb-amber)" }}>{result.error}</span>}
@@ -1561,14 +1650,6 @@ export function SettingsModal() {
               "linear-gradient(180deg in oklch, color-mix(in oklch, var(--lb-amb-1) 18%, transparent) 0%, color-mix(in oklch, var(--lb-amb-2) 8%, transparent) 38%, transparent 62%), rgb(6 8 12 / var(--g-veil))",
           }}
         />
-        {/* Glass distortion used by `.lgs-glass` (backdrop-filter: url(#lgs-distort)): a soft fractal noise
-            displaces the desktop seen through the panels, like molded glass. */}
-        <svg width="0" height="0" className="absolute" aria-hidden focusable="false">
-          <filter id="lgs-distort" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-            <feTurbulence type="fractalNoise" baseFrequency="0.006 0.009" numOctaves={2} seed={7} result="noise" />
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale={26} xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-        </svg>
         {/* ------------------------------------------------ floating glass sidebar */}
         <nav
           data-tauri-drag-region
@@ -1613,7 +1694,7 @@ export function SettingsModal() {
                 {settingHits.map((hit) => (
                   <button
                     key={`${hit.tab}-${hit.label}`}
-                    className="lb-focus flex flex-col items-start rounded-[12px] border-none px-3 py-1.5 text-left"
+                    className="lb-focus flex flex-col items-start rounded-[12px] border-none px-3 py-1.5 text-start"
                     style={{ background: "transparent", color: "var(--lb-text)" }}
                     onClick={() => jumpTo(hit)}
                   >
@@ -1629,7 +1710,7 @@ export function SettingsModal() {
                 {widgetHits.map((w) => (
                   <button
                     key={w.id}
-                    className="lb-focus flex flex-col items-start rounded-[12px] border-none px-3 py-1.5 text-left"
+                    className="lb-focus flex flex-col items-start rounded-[12px] border-none px-3 py-1.5 text-start"
                     style={{ background: "transparent", color: "var(--lb-text)" }}
                     onClick={() => void ipc.openWindow("picker").catch(() => undefined)}
                   >
@@ -1648,7 +1729,7 @@ export function SettingsModal() {
                     <button
                       key={id}
                       aria-current={active ? "page" : undefined}
-                      className={`lb-focus flex items-center gap-2.5 rounded-full border-none px-3 py-[7px] text-left text-[12.5px]${active ? " lb-glass-capsule" : ""}`}
+                      className={`lb-focus flex items-center gap-2.5 rounded-full border-none px-3 py-[7px] text-start text-[12.5px]${active ? " lb-glass-capsule" : ""}`}
                       style={active ? { color: "var(--lb-text)", fontWeight: 650 } : { background: "transparent", color: "var(--lb-text)", fontWeight: 450 }}
                       onClick={() => setTab(id)}
                     >
@@ -1673,8 +1754,7 @@ export function SettingsModal() {
 
         {/* ------------------------------------------------ bento canvas */}
         <div className="lgs-main relative flex min-w-0 flex-1 flex-col">
-          {/* pl-6 = the content's pl-2 + the cards' inner padding, so the title lines up with the card text */}
-          <div data-tauri-drag-region className="flex items-center gap-3 pb-3 pl-6 pr-4 pt-5">
+          <div data-tauri-drag-region className="flex items-center gap-3 pb-3 ps-6 pe-4 pt-5">
             <h2 data-tauri-drag-region className="m-0 min-w-0 flex-1 truncate text-[20px] font-bold tracking-tight" style={{ textShadow: "var(--g-title-shadow)" }}>
               {t(current?.label ?? "settings.title")}
             </h2>
@@ -1682,7 +1762,7 @@ export function SettingsModal() {
               <X size={16} />
             </button>
           </div>
-          <div className="lb-thin-scroll flex-1 overflow-y-auto pb-20 pl-2 pr-4">
+          <div className="lb-thin-scroll flex-1 overflow-y-auto pb-20 ps-2 pe-4">
             {!settings ? (
               <div className="py-10 text-center lb-muted">{t("common.loading")}</div>
             ) : tab === "general" ? (
@@ -1708,7 +1788,7 @@ export function SettingsModal() {
 
           {/* floating action / status bar */}
           <div
-            className="lgs-glass absolute bottom-3 left-2 right-4 flex items-center gap-3 rounded-full py-1.5 pl-1.5 pr-4"
+            className="lgs-glass absolute bottom-3 start-2 end-4 flex items-center gap-3 rounded-full py-1.5 ps-1.5 pe-4"
           >
             <button
               className={`${confirmReset ? "lgs-danger" : "lgs-btn"} lb-focus rounded-full border-none px-3 py-1.5 text-[12px] font-semibold`}

@@ -94,6 +94,10 @@ export const ipc = {
   getAppIcon: (key: string) => invoke<string | null>("get_app_icon", { key }),
   /** `icon`: the dock icon's screen rect [l, t, r, b] in physical px, for the genie minimize / restore. */
   activateWindow: (hwnd: number, icon?: [number, number, number, number]) => invoke<void>("activate_window", { hwnd, icon: icon ?? null }),
+  /** Pointer down on a dock icon: the genie snapshot starts before the click lands. */
+  geniePrepare: (hwnd: number) => invoke<void>("genie_prepare", { hwnd }),
+  /** Settings preview: a stand-in window pours into the dock and back at the current speed. */
+  previewWindowAnimation: () => invoke<void>("preview_window_animation"),
   /** Each dock-listed window's icon rect (screen px): target of the title-bar minimize genie. */
   setDockIconRects: (icons: [number, [number, number, number, number]][]) => invoke<void>("set_dock_icon_rects", { icons }),
   getAppWindowPreviews: (appId: string) => invoke<WindowPreview[]>("get_app_window_previews", { appId }),
@@ -101,6 +105,8 @@ export const ipc = {
   closeAppWindow: (hwnd: number) => invoke<void>("close_app_window", { hwnd }),
   /** `newWindow`: start another instance even if the app is running (else its window is surfaced). */
   launchApp: (path: string, newWindow = false) => invoke<void>("launch_app", { path, newWindow }),
+  /** Main dock only: lone Windows key -> `search:open` (hook installed) or Start (removed). */
+  setWinKeySearch: (enabled: boolean) => invoke<void>("set_win_key_search", { enabled }),
   openFilesWith: (path: string, files: string[]) => invoke<void>("open_files_with", { path, files }),
   pinApp: (target: string, name: string, iconKey: string) => invoke<void>("pin_app", { target, name, iconKey }),
   unpinApp: (target: string) => invoke<void>("unpin_app", { target }),
@@ -254,6 +260,8 @@ export interface AppEvents {
   "secrets:changed": null;
   /** A newer release was downloaded; payload = its version. */
   "update:ready": string;
+  /** A lone Windows key press (backend `win_key`): the main dock's Search widget takes the keyboard. */
+  "search:open": null;
 }
 
 export function on<K extends keyof AppEvents>(event: K, handler: (payload: AppEvents[K]) => void): Promise<UnlistenFn> {

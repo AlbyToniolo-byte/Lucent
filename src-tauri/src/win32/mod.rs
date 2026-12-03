@@ -7,6 +7,7 @@ pub mod apps_enum;
 pub mod audio;
 pub mod dpapi;
 pub mod genie;
+pub mod genie_funnel;
 pub mod guardian;
 pub mod liner;
 pub mod media_smtc;
@@ -26,6 +27,7 @@ pub mod window_previews;
 pub mod telemetry;
 pub mod window_manager;
 pub mod wifi;
+pub mod win_key;
 
 use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, GetLastError, HANDLE};
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RegDeleteKeyValueW, RegSetKeyValueW};
