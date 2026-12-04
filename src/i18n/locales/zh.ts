@@ -215,7 +215,7 @@ export const zh: Dictionary = {
   "theme.purple.desc": "Lucent 图标的配色",
   "theme.teal.name": "深青",
   "theme.teal.desc": "Lucent 图标的配色",
-  "theme.frost.name": "霜色",
+  "theme.frost.name": "珍珠",
   "theme.frost.desc": "Lucent 图标的配色",
   "theme.rose.name": "玫瑰粉",
   "theme.rose.desc": "Lucent 图标的配色",

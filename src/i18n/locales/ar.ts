@@ -215,7 +215,7 @@ export const ar: Dictionary = {
   "theme.purple.desc": "ألوان أيقونة Lucent",
   "theme.teal.name": "أزرق مخضر داكن",
   "theme.teal.desc": "ألوان أيقونة Lucent",
-  "theme.frost.name": "صقيع",
+  "theme.frost.name": "لؤلؤي",
   "theme.frost.desc": "ألوان أيقونة Lucent",
   "theme.rose.name": "وردي",
   "theme.rose.desc": "ألوان أيقونة Lucent",

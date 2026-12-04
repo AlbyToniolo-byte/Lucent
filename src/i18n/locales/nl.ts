@@ -215,7 +215,7 @@ export const nl: Dictionary = {
   "theme.purple.desc": "De kleuren van het Lucent-pictogram",
   "theme.teal.name": "Diep petrol",
   "theme.teal.desc": "De kleuren van het Lucent-pictogram",
-  "theme.frost.name": "Rijp",
+  "theme.frost.name": "Parel",
   "theme.frost.desc": "De kleuren van het Lucent-pictogram",
   "theme.rose.name": "Roze",
   "theme.rose.desc": "De kleuren van het Lucent-pictogram",

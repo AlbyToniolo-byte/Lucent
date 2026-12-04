@@ -215,7 +215,7 @@ export const tr: Dictionary = {
   "theme.purple.desc": "Lucent simgesinin renkleri",
   "theme.teal.name": "Koyu turkuaz",
   "theme.teal.desc": "Lucent simgesinin renkleri",
-  "theme.frost.name": "Kırağı",
+  "theme.frost.name": "İnci",
   "theme.frost.desc": "Lucent simgesinin renkleri",
   "theme.rose.name": "Gül pembesi",
   "theme.rose.desc": "Lucent simgesinin renkleri",

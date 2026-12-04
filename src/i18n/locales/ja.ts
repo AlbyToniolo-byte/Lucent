@@ -215,7 +215,7 @@ export const ja: Dictionary = {
   "theme.purple.desc": "Lucent アイコンの色",
   "theme.teal.name": "ディープティール",
   "theme.teal.desc": "Lucent アイコンの色",
-  "theme.frost.name": "霜",
+  "theme.frost.name": "パール",
   "theme.frost.desc": "Lucent アイコンの色",
   "theme.rose.name": "ローズピンク",
   "theme.rose.desc": "Lucent アイコンの色",

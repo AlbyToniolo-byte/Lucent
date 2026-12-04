@@ -215,7 +215,7 @@ export const ru: Dictionary = {
   "theme.purple.desc": "Цвета значка Lucent",
   "theme.teal.name": "Глубокий бирюзовый",
   "theme.teal.desc": "Цвета значка Lucent",
-  "theme.frost.name": "Иней",
+  "theme.frost.name": "Жемчужный",
   "theme.frost.desc": "Цвета значка Lucent",
   "theme.rose.name": "Розовый",
   "theme.rose.desc": "Цвета значка Lucent",

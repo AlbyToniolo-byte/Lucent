@@ -215,7 +215,7 @@ export const pt: Dictionary = {
   "theme.purple.desc": "As cores do ícone do Lucent",
   "theme.teal.name": "Verde-azulado",
   "theme.teal.desc": "As cores do ícone do Lucent",
-  "theme.frost.name": "Geada",
+  "theme.frost.name": "Pérola",
   "theme.frost.desc": "As cores do ícone do Lucent",
   "theme.rose.name": "Rosa vivo",
   "theme.rose.desc": "As cores do ícone do Lucent",

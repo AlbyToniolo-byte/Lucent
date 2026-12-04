@@ -215,7 +215,7 @@ export const fa: Dictionary = {
   "theme.purple.desc": "رنگ‌های نماد Lucent",
   "theme.teal.name": "سبزآبی تیره",
   "theme.teal.desc": "رنگ‌های نماد Lucent",
-  "theme.frost.name": "شبنم یخ‌زده",
+  "theme.frost.name": "مرواریدی",
   "theme.frost.desc": "رنگ‌های نماد Lucent",
   "theme.rose.name": "صورتی",
   "theme.rose.desc": "رنگ‌های نماد Lucent",

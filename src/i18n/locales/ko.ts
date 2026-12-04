@@ -215,7 +215,7 @@ export const ko: Dictionary = {
   "theme.purple.desc": "Lucent 아이콘의 색",
   "theme.teal.name": "딥 틸",
   "theme.teal.desc": "Lucent 아이콘의 색",
-  "theme.frost.name": "서리",
+  "theme.frost.name": "펄",
   "theme.frost.desc": "Lucent 아이콘의 색",
   "theme.rose.name": "로즈 핑크",
   "theme.rose.desc": "Lucent 아이콘의 색",
