@@ -12,6 +12,7 @@ import type {
   ClipItem,
   MicState,
   RecentItem,
+  BrowserProfile,
   SunTimes,
   SystemDetails,
   TopProcesses,
@@ -107,6 +108,10 @@ export const ipc = {
   launchApp: (path: string, newWindow = false) => invoke<void>("launch_app", { path, newWindow }),
   /** Main dock only: lone Windows key -> `search:open` (hook installed) or Start (removed). */
   setWinKeySearch: (enabled: boolean) => invoke<void>("set_win_key_search", { enabled }),
+  /** « Nouvelle fenêtre »: starts the app again (a browser with its new-window switch), never focuses the open one. */
+  launchNewWindow: (path: string) => invoke<void>("launch_new_window", { path }),
+  /** "off", "on", or "taken" when another app already owns Alt+Space. */
+  searchHotkeyStatus: () => invoke<"off" | "on" | "taken">("search_hotkey_status"),
   openFilesWith: (path: string, files: string[]) => invoke<void>("open_files_with", { path, files }),
   pinApp: (target: string, name: string, iconKey: string) => invoke<void>("pin_app", { target, name, iconKey }),
   unpinApp: (target: string) => invoke<void>("unpin_app", { target }),
@@ -213,6 +218,9 @@ export const ipc = {
   endHungApp: (pid: number) => invoke<void>("end_hung_app", { pid }),
   launchAppAdmin: (path: string) => invoke<void>("launch_app_admin", { path }),
   appRecentFiles: (exe: string) => invoke<RecentItem[]>("app_recent_files", { exe }),
+  browserProfiles: (path: string) => invoke<BrowserProfile[]>("browser_profiles", { path }),
+  /** `profile` null: a new profile, to sign in with another account. */
+  launchBrowserProfile: (path: string, profile: string | null) => invoke<void>("launch_browser_profile", { path, profile }),
   shelfList: () => invoke<ShelfItem[]>("shelf_list"),
   shelfAdd: (paths: string[]) => invoke<ShelfItem[]>("shelf_add", { paths }),
   /** null clears the shelf (files are never touched). */
@@ -268,6 +276,8 @@ export interface AppEvents {
   "update:ready": string;
   /** A lone Windows key press (backend `win_key`): the Lucent menu (`winKeyMenu`) toggles, or the Search widget opens. */
   "winkey:press": null;
+  /** Alt+Space (`searchHotkey`): the dock with this label, on the cursor's screen, opens its search. */
+  "search:summon": string;
 }
 
 export function on<K extends keyof AppEvents>(event: K, handler: (payload: AppEvents[K]) => void): Promise<UnlistenFn> {
@@ -307,3 +317,7 @@ export function acquireWinKey(): () => void {
     if (--winKeyUsers === 0) void ipc.setWinKeySearch(false).catch(() => undefined);
   };
 }
+
+/** « Run as administrator » applies to desktop apps: not to internet shortcuts, web apps or Store apps. */
+export const canElevate = (path: string, exe?: string | null) =>
+  !/\.url$/i.test(path) && !(/^shell:/i.test(path) && /_crx_|!/.test(path)) && !/\\WindowsApps\\/i.test(exe ?? "");

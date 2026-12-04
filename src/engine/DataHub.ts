@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { bus } from "./EventBus";
 import { ipc, subscribe } from "../lib/ipc";
-import { startTimeFormatted } from "../lib/format";
+import { setTimeFormat, startTimeFormatted } from "../lib/format";
 import { normalizeLang, setActiveLang } from "../i18n";
 import type {
   AiUsageData,
@@ -69,7 +69,10 @@ export function getHub(): HubState {
 
 export function setHub(patch: Partial<HubState>): void {
   // Formatters and non-React code follow the language as soon as settings arrive.
-  if (patch.settings) setActiveLang(normalizeLang(patch.settings.language));
+  if (patch.settings) {
+    setTimeFormat(patch.settings.timeFormat);
+    setActiveLang(normalizeLang(patch.settings.language));
+  }
   state = { ...state, ...patch };
   for (const l of Array.from(listeners)) l();
 }

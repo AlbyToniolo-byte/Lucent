@@ -10,8 +10,12 @@ use std::time::Duration;
 
 use once_cell::sync::Lazy;
 use parking_lot::Mutex;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::{Update, UpdaterExt};
+
+use crate::AppState;
+use crate::win32::taskbar::{self, TaskbarMode};
+use crate::win32::window_manager;
 
 const FIRST_CHECK: Duration = Duration::from_secs(10);
 const EVERY: Duration = Duration::from_secs(3600);
@@ -50,8 +54,17 @@ pub async fn find(app: &AppHandle) -> tauri_plugin_updater::Result<Option<String
 }
 
 /// Runs the installer, which exits winglass and starts the new version.
-pub fn install() -> Result<(), String> {
+pub fn install(app: &AppHandle) -> Result<(), String> {
     let Some((update, bytes)) = READY.lock().take() else { return Err("no update ready".into()) };
     crate::win32::exit_log(&format!("update: installing {}", update.version));
-    update.install(bytes).map_err(|e| e.to_string())
+    let result = update.install(bytes).map_err(|e| e.to_string());
+    if result.is_err() && taskbar::quitting() {
+        // The installer never took over (an antivirus blocked it...) and Lucent keeps running: hand the taskbar
+        // back to the user's mode instead of leaving Windows' bar out next to the dock.
+        taskbar::cancel_quit();
+        let mode = app.state::<AppState>().settings.read().taskbar_mode.clone();
+        taskbar::apply(TaskbarMode::parse(&mode));
+        window_manager::layout_windows(app);
+    }
+    result
 }
