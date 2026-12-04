@@ -106,6 +106,8 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "appearance", label: "settings.intensity" },
   { tab: "appearance", label: "sysmenu.ambiance", hint: "settings.ambianceHintUi" },
   { tab: "appearance", label: "sysmenu.clear", hint: "settings.clearHint" },
+  { tab: "appearance", label: "sysmenu.bulge", hint: "sysmenu.bulgeHint" },
+  { tab: "appearance", label: "sysmenu.captureVisible", hint: "sysmenu.captureVisibleHint" },
   { tab: "appearance", label: "settings.dockHeight" },
   { tab: "appearance", label: "settings.glassTint", hint: "settings.glassTintHint" },
   { tab: "appearance", label: "settings.accent" },
@@ -513,7 +515,10 @@ function AppearanceTab({ s }: { s: Settings }) {
                   color: "var(--lb-text)",
                   fontWeight: active ? 650 : 500,
                 }}
-                onClick={() => update((x) => ({ ...x, ...style }))}
+                onClick={() =>
+                  // Keep the chosen glass surface; only a solid theme (where the optics do nothing) moves to the style's glass.
+                  update((x) => ({ ...x, ...style, theme: THEMES[x.theme]?.usesGlassShader ? x.theme : style.theme }))
+                }
               >
                 <TintDrop colors={GLASS_TINTS[style.glassTint]} size={22} />
                 {t(`style.${id}`)}
@@ -601,11 +606,17 @@ function AppearanceTab({ s }: { s: Settings }) {
         <Row label={t("sysmenu.clear")} hint={t("settings.clearHint")}>
           <Toggle label={t("sysmenu.clear")} checked={s.clearMode} onChange={(v) => update((x) => ({ ...x, clearMode: v }))} />
         </Row>
+        <Row label={t("sysmenu.bulge")} hint={t("sysmenu.bulgeHint")}>
+          <Toggle label={t("sysmenu.bulge")} checked={s.glassBulge ?? true} onChange={(v) => update((x) => ({ ...x, glassBulge: v }))} />
+        </Row>
+        <Row label={t("sysmenu.captureVisible")} hint={t("sysmenu.captureVisibleHint")}>
+          <Toggle label={t("sysmenu.captureVisible")} checked={s.captureVisible ?? false} onChange={(v) => update((x) => ({ ...x, captureVisible: v }))} />
+        </Row>
         <Row label={t("settings.dockHeight")} hint={`${SIZES[s.size].height}px`}>
           <Segmented value={s.size} options={SIZE_ORDER.map((id) => ({ value: id, label: t(`size.${id}`) }))} onChange={(size) => update((x) => ({ ...x, size }))} />
         </Row>
-        <Row label={t("settings.glassTint")} hint={t("settings.glassTintHint")}>
-          <div className="flex gap-1.5" role="radiogroup" aria-label={t("settings.glassTint")}>
+        <Row label={t("settings.glassTint")} hint={glassTheme ? t("settings.glassTintHint") : t("settings.frostHint")}>
+          <div className="flex gap-1.5" role="radiogroup" aria-label={t("settings.glassTint")} style={{ opacity: glassTheme ? 1 : 0.5 }}>
             {GLASS_TINT_ORDER.map((id) => (
               <button
                 key={id}
@@ -613,6 +624,7 @@ function AppearanceTab({ s }: { s: Settings }) {
                 aria-checked={(s.glassTint ?? "clear") === id}
                 aria-label={t(`tint.${id}`)}
                 title={t(`tint.${id}`)}
+                disabled={!glassTheme}
                 className="lb-focus grid place-items-center rounded-full border-none p-[2px]"
                 style={{ background: "transparent", boxShadow: (s.glassTint ?? "clear") === id ? "0 0 0 2px var(--lb-accent)" : undefined }}
                 onClick={() => update((x) => ({ ...x, glassTint: id }))}

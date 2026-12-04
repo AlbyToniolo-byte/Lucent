@@ -13,23 +13,25 @@ import {
   EthernetPort,
   Lock,
   Moon,
-  Droplets,
   Ellipsis,
   Gamepad2,
   Headphones,
   Keyboard,
+  Mic,
+  MicOff,
+  RadioTower,
+  SunMoon,
+  Volume2,
+  VolumeX,
   Laptop,
   Mouse,
   Plus,
   RefreshCw,
-  ScreenShare,
   Smartphone,
   WifiHigh,
   WifiLow,
   WifiZero,
   MoonStar,
-  Music2,
-  PanelsTopLeft,
   Power,
   RotateCcw,
   Search,
@@ -48,7 +50,8 @@ import { LiquidGlassToggle } from "./LiquidGlassToggle";
 import { PanelBackdrop, type BackdropState } from "./PanelBackdrop";
 import { Popover, openSettings } from "./ui";
 import { useI18n } from "../i18n";
-import { patchSettings, useSettings } from "../lib/hooks";
+import { patchSettings, usePolled, useSettings } from "../lib/hooks";
+import { formatPercent } from "../lib/format";
 import { acquireWinKey, errorMessage, ipc, subscribe } from "../lib/ipc";
 import { useRadios } from "../widgets/SystemWidgets";
 import { EXTENSIONS, StillFrame, mayAnimate } from "../widgets/MediaFrameWidget";
@@ -465,6 +468,9 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
   const wifiStatus = wifi === null ? t("sysmenu.unavailable") : networkType === "wifi" ? (last?.networkAdapter ? `${t("sysmenu.connected")} · ${last.networkAdapter}` : t("sysmenu.connected")) : wifi ? t("sysmenu.on") : t("sysmenu.off");
   const ethernet = networkType === "ethernet";
   const bluetooth = state("bluetooth");
+  const hotspot = state("hotspot");
+  const [audio, setAudio] = usePolled(ipc.audioState, 2000, true);
+  const [mic, setMic] = usePolled(ipc.micState, 2000, true);
 
   const powerItems: { kind: PowerKind; icon: LucideIcon }[] = [
     { kind: "lock", icon: Lock },
@@ -587,11 +593,25 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
           onMore={() => setView("bluetooth")}
           moreLabel={t("bt.devices")}
         />
-        <OptionRow testId="sysmenu-clear" icon={PanelsTopLeft} label={t("sysmenu.clear")} title={t("sysmenu.clearHint")} checked={settings?.clearMode ?? false} onClick={() => void patchSettings((x) => ({ ...x, clearMode: !x.clearMode }))} />
-        <OptionRow testId="sysmenu-ambiance" icon={Music2} label={t("sysmenu.ambiance")} title={t("sysmenu.ambianceHint")} checked={settings?.musicAmbiance ?? false} onClick={() => void patchSettings((x) => ({ ...x, musicAmbiance: !x.musicAmbiance }))} />
+        <OptionRow testId="sysmenu-hotspot" icon={RadioTower} label={t("toggle.hotspot")} title={`${t("toggle.hotspot")} · ${hotspot === null ? t("sysmenu.unavailable") : hotspot ? t("sysmenu.on") : t("sysmenu.off")}`} checked={hotspot} busy={busy === "hotspot"} onClick={() => void toggle("hotspot")} />
+        <OptionRow
+          testId="sysmenu-sound"
+          icon={audio?.muted ? VolumeX : Volume2}
+          label={t("volume.title")}
+          title={!audio?.available ? t("volume.unavailable") : audio.muted ? t("volume.muted") : `${t("volume.title")} · ${formatPercent(audio.volume)}`}
+          checked={audio?.available ? !audio.muted : null}
+          onClick={() => audio && void ipc.audioSetMute(!audio.muted).then(setAudio).catch(() => undefined)}
+        />
+        <OptionRow
+          testId="sysmenu-mic"
+          icon={mic?.muted ? MicOff : Mic}
+          label={t("widget.mic.name")}
+          title={!mic?.available ? t("mic.none") : mic.muted ? t("mic.muted") : mic.name}
+          checked={mic?.available ? !mic.muted : null}
+          onClick={() => mic && void ipc.micSetMute(!mic.muted).then(setMic).catch(() => undefined)}
+        />
+        <OptionRow testId="sysmenu-nightlight" icon={SunMoon} label={t("sysmenu.nightLight")} title={t("sysmenu.openSettings", { label: t("sysmenu.nightLight") })} onClick={() => settingsPage("ms-settings:nightlight")} />
         <OptionRow testId="sysmenu-dnd" icon={Moon} label={t("sysmenu.dnd")} title={t("sysmenu.dndHint")} checked={settings?.doNotDisturb ?? false} onClick={() => void patchSettings((x) => ({ ...x, doNotDisturb: !x.doNotDisturb }))} />
-        <OptionRow testId="sysmenu-bulge" icon={Droplets} label={t("sysmenu.bulge")} title={t("sysmenu.bulgeHint")} checked={settings?.glassBulge ?? true} onClick={() => void patchSettings((x) => ({ ...x, glassBulge: !(x.glassBulge ?? true) }))} />
-        <OptionRow testId="sysmenu-capture" icon={ScreenShare} label={t("sysmenu.captureVisible")} title={t("sysmenu.captureVisibleHint")} checked={settings?.captureVisible ?? false} onClick={() => void patchSettings((x) => ({ ...x, captureVisible: !x.captureVisible }))} />
         <OptionRow testId="sysmenu-windows-settings" icon={Settings} label={t("sysmenu.windowsSettings")} title={t("sysmenu.windowsSettings")} onClick={() => settingsPage("ms-settings:")} />
       </div>
 

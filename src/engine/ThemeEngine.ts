@@ -190,7 +190,7 @@ export function activeGlassStyle(s: { theme: ThemeId; glassFrostLevel?: number; 
   return (
     GLASS_STYLE_ORDER.find((id) => {
       const g = GLASS_STYLES[id];
-      return s.theme === g.theme && near(s.glassFrostLevel, g.glassFrostLevel) && near(s.glassRefraction, g.glassRefraction) && (s.glassTint ?? "clear") === g.glassTint;
+      return THEMES[s.theme]?.usesGlassShader && near(s.glassFrostLevel, g.glassFrostLevel) && near(s.glassRefraction, g.glassRefraction) && (s.glassTint ?? "clear") === g.glassTint;
     }) ?? null
   );
 }
