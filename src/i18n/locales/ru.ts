@@ -697,6 +697,7 @@ export const ru: Dictionary = {
   "sysmenu.ambianceHint": "Свечение по обложке",
   "sysmenu.dnd": "Не беспокоить",
   "sysmenu.dndHint": "Отключает уведомления Lucent",
+  "sysmenu.nightLight": "Ночной свет",
   "sysmenu.settings": "Параметры",
   "sysmenu.lucentSettings": "Параметры Lucent",
   "sysmenu.windowsSettings": "Параметры Windows",

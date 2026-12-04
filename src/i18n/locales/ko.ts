@@ -697,6 +697,7 @@ export const ko: Dictionary = {
   "sysmenu.ambianceHint": "앨범 커버의 빛",
   "sysmenu.dnd": "방해 금지",
   "sysmenu.dndHint": "Lucent 알림을 끕니다",
+  "sysmenu.nightLight": "야간 모드",
   "sysmenu.settings": "설정",
   "sysmenu.lucentSettings": "Lucent 설정",
   "sysmenu.windowsSettings": "Windows 설정",

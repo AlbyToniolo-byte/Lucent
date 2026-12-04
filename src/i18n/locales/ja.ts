@@ -697,6 +697,7 @@ export const ja: Dictionary = {
   "sysmenu.ambianceHint": "ジャケットの色で光る",
   "sysmenu.dnd": "応答不可",
   "sysmenu.dndHint": "Lucent の通知を止めます",
+  "sysmenu.nightLight": "夜間モード",
   "sysmenu.settings": "設定",
   "sysmenu.lucentSettings": "Lucent の設定",
   "sysmenu.windowsSettings": "Windows の設定",

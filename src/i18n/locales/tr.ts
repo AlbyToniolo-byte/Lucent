@@ -697,6 +697,7 @@ export const tr: Dictionary = {
   "sysmenu.ambianceHint": "Albüm kapağından parıltı",
   "sysmenu.dnd": "Rahatsız etmeyin",
   "sysmenu.dndHint": "Lucent bildirimlerini susturur",
+  "sysmenu.nightLight": "Gece ışığı",
   "sysmenu.settings": "Ayarlar",
   "sysmenu.lucentSettings": "Lucent ayarları",
   "sysmenu.windowsSettings": "Windows ayarları",

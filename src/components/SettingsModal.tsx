@@ -106,6 +106,8 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "appearance", label: "settings.intensity" },
   { tab: "appearance", label: "sysmenu.ambiance", hint: "settings.ambianceHintUi" },
   { tab: "appearance", label: "sysmenu.clear", hint: "settings.clearHint" },
+  { tab: "appearance", label: "sysmenu.bulge", hint: "sysmenu.bulgeHint" },
+  { tab: "appearance", label: "sysmenu.captureVisible", hint: "sysmenu.captureVisibleHint" },
   { tab: "appearance", label: "settings.dockHeight" },
   { tab: "appearance", label: "settings.glassTint", hint: "settings.glassTintHint" },
   { tab: "appearance", label: "settings.accent" },
@@ -603,6 +605,12 @@ function AppearanceTab({ s }: { s: Settings }) {
         </Row>
         <Row label={t("sysmenu.clear")} hint={t("settings.clearHint")}>
           <Toggle label={t("sysmenu.clear")} checked={s.clearMode} onChange={(v) => update((x) => ({ ...x, clearMode: v }))} />
+        </Row>
+        <Row label={t("sysmenu.bulge")} hint={t("sysmenu.bulgeHint")}>
+          <Toggle label={t("sysmenu.bulge")} checked={s.glassBulge ?? true} onChange={(v) => update((x) => ({ ...x, glassBulge: v }))} />
+        </Row>
+        <Row label={t("sysmenu.captureVisible")} hint={t("sysmenu.captureVisibleHint")}>
+          <Toggle label={t("sysmenu.captureVisible")} checked={s.captureVisible ?? false} onChange={(v) => update((x) => ({ ...x, captureVisible: v }))} />
         </Row>
         <Row label={t("settings.dockHeight")} hint={`${SIZES[s.size].height}px`}>
           <Segmented value={s.size} options={SIZE_ORDER.map((id) => ({ value: id, label: t(`size.${id}`) }))} onChange={(size) => update((x) => ({ ...x, size }))} />

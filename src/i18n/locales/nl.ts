@@ -710,6 +710,7 @@ export const nl: Dictionary = {
   "sysmenu.ambianceHint": "Gloed vanuit de albumhoes",
   "sysmenu.dnd": "Niet storen",
   "sysmenu.dndHint": "Dempt de meldingen van Lucent",
+  "sysmenu.nightLight": "Nachtlampje",
   "sysmenu.settings": "Instellingen",
   "sysmenu.lucentSettings": "Instellingen van Lucent",
   "sysmenu.windowsSettings": "Instellingen van Windows",

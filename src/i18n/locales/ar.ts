@@ -697,6 +697,7 @@ export const ar: Dictionary = {
   "sysmenu.ambianceHint": "توهج من غلاف الألبوم",
   "sysmenu.dnd": "عدم الإزعاج",
   "sysmenu.dndHint": "يكتم إشعارات Lucent",
+  "sysmenu.nightLight": "الإضاءة الليلية",
   "sysmenu.settings": "الإعدادات",
   "sysmenu.lucentSettings": "إعدادات Lucent",
   "sysmenu.windowsSettings": "إعدادات Windows",

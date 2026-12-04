@@ -697,6 +697,7 @@ export const fa: Dictionary = {
   "sysmenu.ambianceHint": "درخشش از جلد آلبوم",
   "sysmenu.dnd": "مزاحم نشوید",
   "sysmenu.dndHint": "اعلان‌های Lucent را بی‌صدا می‌کند",
+  "sysmenu.nightLight": "نور شب",
   "sysmenu.settings": "تنظیمات",
   "sysmenu.lucentSettings": "تنظیمات Lucent",
   "sysmenu.windowsSettings": "تنظیمات ویندوز",

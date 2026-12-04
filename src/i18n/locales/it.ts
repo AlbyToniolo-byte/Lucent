@@ -697,6 +697,7 @@ export const it: Dictionary = {
   "sysmenu.ambianceHint": "Bagliore dalla copertina",
   "sysmenu.dnd": "Non disturbare",
   "sysmenu.dndHint": "Silenzia gli avvisi di Lucent",
+  "sysmenu.nightLight": "Luce notturna",
   "sysmenu.settings": "Impostazioni",
   "sysmenu.lucentSettings": "Impostazioni di Lucent",
   "sysmenu.windowsSettings": "Impostazioni di Windows",

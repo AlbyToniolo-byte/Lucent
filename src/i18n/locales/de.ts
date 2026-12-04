@@ -697,6 +697,7 @@ export const de: Dictionary = {
   "sysmenu.ambianceHint": "Schein vom Cover",
   "sysmenu.dnd": "Nicht stören",
   "sysmenu.dndHint": "Schaltet Lucent-Hinweise stumm",
+  "sysmenu.nightLight": "Nachtmodus",
   "sysmenu.settings": "Einstellungen",
   "sysmenu.lucentSettings": "Lucent-Einstellungen",
   "sysmenu.windowsSettings": "Windows-Einstellungen",

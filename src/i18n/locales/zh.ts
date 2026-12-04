@@ -697,6 +697,7 @@ export const zh: Dictionary = {
   "sysmenu.ambianceHint": "封面光晕",
   "sysmenu.dnd": "勿扰",
   "sysmenu.dndHint": "静音 Lucent 通知",
+  "sysmenu.nightLight": "夜间模式",
   "sysmenu.settings": "设置",
   "sysmenu.lucentSettings": "Lucent 设置",
   "sysmenu.windowsSettings": "Windows 设置",
