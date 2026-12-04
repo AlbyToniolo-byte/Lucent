@@ -55,12 +55,15 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, settings: Set
     if previous.launch_at_login != settings.launch_at_login {
         crate::win32::set_launch_at_login(settings.launch_at_login)?;
     }
+    if previous.theme != settings.theme {
+        crate::app_icon::apply(&app);
+    }
     if previous.language != settings.language {
         crate::refresh_tray_language(&app, &settings.language);
     }
     crate::win32::genie::set_style(&settings.window_animation_style, &settings.window_animation_speed);
     crate::win32::genie::set_title_bar_hook(settings.macos_window_animation);
-    if !settings.win_key_search {
+    if !settings.win_key_search && !settings.win_key_menu {
         crate::win32::win_key::set_enabled(&app, None); // never wait on the dock to give Start back
     }
     crate::win32::os::set_eco_setting(settings.eco_mode);
@@ -156,7 +159,7 @@ pub async fn close_window(app: AppHandle, label: String) -> Result<(), String> {
     window_manager::close_modal(&app, &label)
 }
 
-/// Show a WinGlass toast; the toast window is created on demand (see `window_manager::push_toast`).
+/// Show a Lucent toast; the toast window is created on demand (see `window_manager::push_toast`).
 /// Async on purpose: a sync command runs on the main thread, and building the window there (inside
 /// the IPC handler) deadlocks WebView2.
 #[tauri::command]
@@ -194,12 +197,7 @@ pub fn set_glass_rect(window: WebviewWindow, rect: HitRect) -> Result<(), String
     unsafe { GetWindowRect(HWND(raw as *mut core::ffi::c_void), &mut win) }.map_err(|e| e.to_string())?;
     let left = win.left + rect[0].round() as i32;
     let top = win.top + rect[1].round() as i32;
-    graphics::set_rect(RECT {
-        left,
-        top,
-        right: left + rect[2].round() as i32,
-        bottom: top + rect[3].round() as i32,
-    });
+    graphics::set_rect(RECT { left, top, right: left + rect[2].round() as i32, bottom: top + rect[3].round() as i32 });
     Ok(())
 }
 
@@ -263,7 +261,7 @@ fn save_pins(state: &AppState, pins: Vec<apps_enum::Pin>) -> Result<(), String> 
     Ok(())
 }
 
-/// Appends to the WinGlass pin list (dock order = list order); no-op if already pinned.
+/// Appends to the Lucent pin list (dock order = list order); no-op if already pinned.
 #[tauri::command]
 pub async fn pin_app(state: State<'_, AppState>, target: String, name: String, icon_key: String) -> Result<(), String> {
     let lookup = target.clone();
@@ -635,7 +633,7 @@ pub async fn get_app_window_previews(app_id: String) -> Result<Vec<crate::win32:
 }
 
 /// Preview click: that window to the front (restored when minimized). Not `close_window`, which
-/// closes winglass's own modal windows.
+/// closes lucent's own modal windows.
 #[tauri::command]
 pub async fn focus_app_window(hwnd: i64) -> Result<(), String> {
     blocking(move || crate::win32::window_previews::focus(hwnd)).await
@@ -647,8 +645,8 @@ pub async fn close_app_window(hwnd: i64) -> Result<(), String> {
     blocking(move || crate::win32::window_previews::close(hwnd)).await
 }
 
-/// The main dock turns the lone-Windows-key hook on while `winKeySearch` is on and its Search widget is
-/// shown, and off otherwise (Start then opens as usual). Extra docks are refused.
+/// The main dock turns the lone-Windows-key hook on while `winKeyMenu` is on (its Start button is shown) or
+/// `winKeySearch` is on and its Search widget is shown, and off otherwise (Start then opens as usual). Extra docks are refused.
 #[tauri::command]
 pub fn set_win_key_search(app: AppHandle, window: WebviewWindow, enabled: bool) -> Result<(), String> {
     if window.label() != "dock" {
@@ -656,6 +654,17 @@ pub fn set_win_key_search(app: AppHandle, window: WebviewWindow, enabled: bool) 
     }
     let hwnd = if enabled { Some(window.hwnd().map_err(|e| e.to_string())?) } else { None };
     crate::win32::win_key::set_enabled(&app, hwnd);
+    Ok(())
+}
+
+/// The main dock's Start menu while it owns the Windows key: `Some(open)`; `None` when it does not. With the
+/// menu open, the next lone Win press opens Windows Start instead (safety fallback, see `win_key`).
+#[tauri::command]
+pub fn set_win_menu_state(window: WebviewWindow, open: Option<bool>) -> Result<(), String> {
+    if window.label() != "dock" {
+        return Err("only the main dock owns the Windows key".into());
+    }
+    crate::win32::win_key::set_menu_state(open);
     Ok(())
 }
 
@@ -727,7 +736,7 @@ pub async fn fetch_mawaqit_timings(mosque_slug: String) -> Result<Value, String>
     prayer_times::mawaqit_today(&api_poller::CLIENT, &mosque_slug).await
 }
 
-/// Native Windows toast (prayer alerts). Respects winglass's own « Ne pas déranger ».
+/// Native Windows toast (prayer alerts). Respects lucent's own « Ne pas déranger ».
 #[tauri::command]
 pub fn notify_native(app: AppHandle, state: State<'_, AppState>, title: String, body: String) -> Result<(), String> {
     use tauri_plugin_notification::NotificationExt;
@@ -760,7 +769,7 @@ pub async fn add_local_event(app: AppHandle, title: String, start: String, end: 
             "allDay": false,
             "location": null,
             "url": null,
-            "calendar": "WinGlass",
+            "calendar": "Lucent",
         }));
         // Past events are pruned so the list stays small.
         let cutoff = chrono::Utc::now() - chrono::Duration::days(30);
@@ -1335,7 +1344,7 @@ pub fn shelf_copy(state: State<'_, AppState>, path: Option<String>) -> Result<()
 }
 
 // ---------------------------------------------------------------------------------------------
-// Recipes (.winglass-recipe.json)
+// Recipes (.lucent-recipe.json)
 // ---------------------------------------------------------------------------------------------
 
 /// "My Setup!" -> "My Setup" (letters, digits, space, - and _ only; at most 60 characters).
@@ -1345,7 +1354,7 @@ pub fn recipe_file_name(name: &str) -> String {
     if clean.is_empty() { "recipe".into() } else { clean.to_string() }
 }
 
-/// Writes the recipe (a JSON object, <= 256 KB) to `%APPDATA%\winglass\recipes\` and shows it in Explorer.
+/// Writes the recipe (a JSON object, <= 256 KB) to `%APPDATA%\lucent\recipes\` and shows it in Explorer.
 #[tauri::command]
 pub async fn export_recipe(name: String, recipe: Value) -> Result<String, String> {
     blocking(move || {
@@ -1358,7 +1367,7 @@ pub async fn export_recipe(name: String, recipe: Value) -> Result<String, String
         }
         let dir = crate::storage::db::data_dir().join("recipes");
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let path = dir.join(format!("{}.winglass-recipe.json", recipe_file_name(&name)));
+        let path = dir.join(format!("{}.lucent-recipe.json", recipe_file_name(&name)));
         std::fs::write(&path, text).map_err(|e| e.to_string())?;
         let shown = path.to_string_lossy().to_string();
         let _ = apps_enum::shell_open("explorer.exe", Some(&format!("/select,\"{shown}\"")));

@@ -47,7 +47,9 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ steps.ver.outputs.tag }}
-          releaseName: WinGlass ${{ steps.ver.outputs.tag }}
+          releaseName: Lucent ${{ steps.ver.outputs.tag }}
           releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           includeUpdaterJson: true
+          # The updater must run the NSIS setup: its hook retires a pre-rename WinGloss / WinGlass install.
+          updaterJsonPreferNsis: true

@@ -17,7 +17,7 @@ import type {
   Settings,
   TelemetrySample,
   UpcomingEvent,
-} from "../types/winglass";
+} from "../types/lucent";
 
 export const AI_PROVIDERS: ProviderId[] = ["claude", "chatgpt", "gemini", "grok", "deepseek", "glm"];
 export const REVENUE_PROVIDERS: ProviderId[] = ["stripe", "polar", "dodo", "datafast"];
@@ -146,7 +146,9 @@ export function startHub(options: { calendarTicks?: boolean } = {}): () => void 
     }),
   );
   cleanups.push(
-    subscribe("media:state", (media) => {
+    subscribe("media:state", ({ coverKept, ...incoming }) => {
+      // The backend leaves an unchanged cover out of the event: keep the one already here.
+      const media = coverKept ? { ...incoming, thumbnail: state.media.thumbnail } : incoming;
       setHub({ media });
       bus.emit("media:state", media);
     }),

@@ -10,7 +10,7 @@ import { useI18n, type TranslationKey } from "../i18n";
 import { formatPercent } from "../lib/format";
 import { errorMessage, ipc, subscribe } from "../lib/ipc";
 import { usePreview } from "../lib/hooks";
-import type { MouseBattery, StripAction, StripState, WidgetProps } from "../types/winglass";
+import type { MouseBattery, StripAction, StripState, WidgetProps } from "../types/lucent";
 
 // ---------------------------------------------------------------- Razer mouse battery
 

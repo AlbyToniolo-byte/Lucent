@@ -3,7 +3,7 @@
 //! One check 10 s after start, then every 6 h, plus « Check for updates » in Settings. A newer
 //! release is downloaded and kept; the user installs it with « Restart to update » (a toast and
 //! Settings › General offer it). Installing restores the native taskbar first (invariant 2), then
-//! the passive NSIS installer replaces the exe and relaunches winglass.
+//! the passive NSIS installer replaces the exe and relaunches lucent.
 //! The background check never runs from a dev / cargo build (`debug_assertions`).
 
 use std::time::Duration;

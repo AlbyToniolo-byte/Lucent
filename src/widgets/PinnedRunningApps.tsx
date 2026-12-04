@@ -4,7 +4,7 @@
 // Wheel over a running app: that app's mixer volume (`appVolumeStep` per notch) with a "45 %" chip.
 // Hover a running app: live window previews (WindowPreviewCard).
 // Drop files from Explorer on an icon: open them with that app (`open_files_with`).
-// Right-click: Open / close windows · Pin to / Unpin from WinGlass. Order is stable: pins first (their saved
+// Right-click: Open / close windows · Pin to / Unpin from Lucent. Order is stable: pins first (their saved
 // order), then unpinned apps in launch order (backend `LAUNCH_ORDER`); focus only moves the indicator.
 // Drag a pinned icon along the strip to reorder the pins (`reorder_pins`); a click without a drag stays a click.
 // `appsMax` (settings) caps how many icons are shown.
@@ -21,7 +21,7 @@ import { useI18n } from "../i18n";
 import { errorMessage, ipc, subscribe } from "../lib/ipc";
 import { usePreview, useSettings } from "../lib/hooks";
 import { exeKey, orderApps, stepVolume } from "../lib/dockApps";
-import type { AppAudio, AppEntry, RecentItem, WidgetProps } from "../types/winglass";
+import type { AppAudio, AppEntry, RecentItem, WidgetProps } from "../types/lucent";
 
 /** Successful icons only; misses are retried (the backend may be busy or the file still loading). */
 const iconCache = new Map<string, string>();
@@ -362,6 +362,8 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   const vertical = useHub((s) => s.position === "left" || s.position === "right");
   const { t } = useI18n();
   const [apps, setApps] = useState<AppEntry[]>([]);
+  // JSON of the last list shown: kept across re-runs of the polling effect (each reveal re-runs it).
+  const shownKey = useRef("");
   const [error, setError] = useState<string | null>(null);
   const [hover, setHover] = useState<{ id: string; rect: DOMRect } | null>(null);
   const hoverRef = useRef(hover);
@@ -396,40 +398,69 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
     window.clearTimeout(openTimer.current);
     window.clearTimeout(closeTimer.current);
   }, []);
+  // The preview holds auto-hide: if its pointerleave never came (the window went click-through first), a blur,
+  // real or the backend watchdog's, still closes it.
+  useEffect(() => {
+    window.addEventListener("blur", dismissPreview);
+    return () => window.removeEventListener("blur", dismissPreview);
+  }, [dismissPreview]);
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   const hovered = hover ? apps.find((a) => a.id === hover.id && a.windows.length > 0) : undefined;
 
 
   // Where each listed window's icon sits, so a click on the window's own minimize button can run the
-  // genie without a round trip (backend `set_dock_icon_rects`). Sent only when it changed; empty
-  // while the dock is hidden behind a fullscreen app.
+  // genie without a round trip (backend `set_dock_icon_rects`). Sent only when it changed. Measured at rest:
+  // after the reveal slide, an edge change or a pill resize (it was only re-measured when the app list changed,
+  // so the genie aimed at old spots, or at nothing after a change while hidden). While slid away the last
+  // resting rects stay (the genie lands where the dock comes back); the backend skips it behind a fullscreen app.
   const sentIcons = useRef("");
   const genie = useSettings()?.macosWindowAnimation !== false;
+  const slidAway = useHub((s) => s.fullscreen);
+  const edge = useHub((s) => s.position);
+  const [relaid, setRelaid] = useState(0);
   useEffect(() => {
-    if (preview) return;
+    const pill = groupRef.current?.closest(".lb-pill");
+    if (preview || !pill) return;
+    let timer = 0;
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setRelaid((n) => n + 1), 300);
+    });
+    observer.observe(pill);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [preview]);
+  useEffect(() => {
+    if (preview || slidAway) return;
     let alive = true;
-    void screenOrigin()
-      .then((origin) => {
-        if (!alive) return;
-        const icons = getHub().fullscreen || !genie
-          ? []
-          : apps.flatMap((a) => {
-              const el = document.querySelector(`[data-app-id="${CSS.escape(a.id)}"] [data-mag-icon]`);
-              if (!el) return [];
-              const rect = toScreen(el.getBoundingClientRect(), origin);
-              return a.windows.map((w): [number, ScreenRect] => [w.hwnd, rect]);
-            });
-        const key = JSON.stringify(icons);
-        if (key === sentIcons.current) return;
-        sentIcons.current = key;
-        void ipc.setDockIconRects(icons).catch(() => undefined);
-      })
-      .catch(() => undefined);
+    // Bounding rects include the pill's slide transform: wait for the reveal (460 ms) to settle.
+    const timer = window.setTimeout(() => {
+      void screenOrigin()
+        .then((origin) => {
+          if (!alive) return;
+          const icons = !genie
+            ? []
+            : apps.flatMap((a) => {
+                const el = document.querySelector(`[data-app-id="${CSS.escape(a.id)}"] [data-mag-icon]`);
+                if (!el) return [];
+                const rect = toScreen(el.getBoundingClientRect(), origin);
+                return a.windows.map((w): [number, ScreenRect] => [w.hwnd, rect]);
+              });
+          const key = JSON.stringify(icons);
+          if (key === sentIcons.current) return;
+          sentIcons.current = key;
+          void ipc.setDockIconRects(icons).catch(() => undefined);
+        })
+        .catch(() => undefined);
+    }, 500);
     return () => {
       alive = false;
+      window.clearTimeout(timer);
     };
-  }, [apps, preview, genie]);
+  }, [apps, preview, genie, slidAway, edge, relaid]);
 
   // Files dragged from Explorer: Tauri's native drop handler gives real paths (HTML5 drop does not).
   const [dropId, setDropId] = useState<string | null>(null);
@@ -458,12 +489,21 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
     let alive = true;
     let pending = false;
     const load = () => {
-      // No 1.5 s window enumeration while hidden behind a fullscreen app.
+      // No 1.5 s window enumeration while slid away (fullscreen app or auto-hide). `slidAway` re-runs
+      // this effect, so the list is read the moment the dock comes back, not up to 1.5 s into view.
       if (pending || getHub().fullscreen) return;
       pending = true;
       ipc
         .listApps()
-        .then((list) => alive && setApps(preview ? list.slice(0, 5) : list))
+        .then((list) => {
+          if (!alive) return;
+          const next = preview ? list.slice(0, 5) : list;
+          // Same apps, windows and titles: no re-render of every icon (and icon-rect pass) every 1.5 s.
+          const key = JSON.stringify(next);
+          if (key === shownKey.current) return;
+          shownKey.current = key;
+          setApps(next);
+        })
         .catch((e) => alive && setError(errorMessage(e)))
         .finally(() => (pending = false));
     };
@@ -475,7 +515,7 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
       window.clearInterval(timer);
       off();
     };
-  }, [preview, reloadKey]);
+  }, [preview, reloadKey, slidAway]);
 
   // ------------------------------------------------------------ reorder pinned icons by dragging
 

@@ -204,7 +204,7 @@ pub struct Settings {
     /// value (fresh install or an older settings document) starts on when the PC is low-end.
     pub eco_mode: bool,
     pub accent: String,
-    /// UI language: "fr" (default) | "en" | "es" | "de" | "pt" | "it" | "ru" | "tr" | "ar" | "ja" | "ko" | "zh" | "nl".
+    /// UI language: "fr" (default) | "en" | "es" | "de" | "pt" | "it" | "ru" | "tr" | "ar" | "ja" | "ko" | "zh" | "nl" | "fa".
     pub language: String,
     /// « Clair ↔ Givré »: 0.0 ultra-clear optical glass .. 1.0 deep matte frost (0.2 default).
     pub glass_frost_level: f64,
@@ -227,8 +227,17 @@ pub struct Settings {
     pub apps_max: u32,
     /// Percent per wheel notch over a dock app icon (that app's mixer volume): 1, 2 or 5.
     pub app_volume_step: u32,
-    /// A lone Windows key press opens WinGlass search instead of Start (off by default).
+    /// A lone Windows key press opens Lucent search instead of Start (off by default).
     pub win_key_search: bool,
+    /// A lone Windows key press opens Lucent's Start menu instead of Windows' (on by default, Windows Start stays one more press away; wins over search).
+    pub win_key_menu: bool,
+    /// The dock's Start button picture: a `storage::media` file name (GIF / PNG / JPG / WebP in `widget_media`),
+    /// `None` = the default mark.
+    pub start_button_image_path: Option<String>,
+    /// Start button width in square tiles (1 .. 4), set by dragging its edge.
+    pub start_button_width: f64,
+    /// How the picture fills the Start button: "cover" | "contain".
+    pub start_button_fit: String,
     /// Dock corner radius in px (cards follow concentrically).
     pub dock_radius: f64,
     /// Liquid-glass refraction strength multiplier (0.5 .. 2, 1 = calibrated default).
@@ -252,7 +261,7 @@ impl Default for WorldClock {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            theme: "liquid-glass".into(),
+            theme: "beige".into(), // the Lucent icon colour; a new install starts in Lucent, not the WinGlass glass
             size: "medium".into(),
             position: "bottom".into(),
             monitor: None,
@@ -284,6 +293,10 @@ impl Default for Settings {
             apps_max: 0,
             app_volume_step: 5,
             win_key_search: false,
+            win_key_menu: true, // on by default (also for WinGlass users, whose settings never had the key)
+            start_button_image_path: None,
+            start_button_width: 1.0,
+            start_button_fit: "cover".into(),
             dock_radius: 22.0,
             glass_refraction: 1.0,
             schema: SCHEMA,
@@ -329,6 +342,11 @@ impl Settings {
         let raw = serde_json::from_str::<serde_json::Value>(json).ok();
         let stored = raw.as_ref().and_then(|v| v.get("schema").and_then(|s| s.as_u64())).unwrap_or(1) as u32;
         let migrated = stored < SCHEMA;
+        // The old « Bannière large » flag became a free width; it showed at about 2.5 tiles.
+        if raw.as_ref().is_some_and(|v| v.get("startButtonWide") == Some(&serde_json::Value::Bool(true)) && v.get("startButtonWidth").is_none()) {
+            settings.start_button_width = 2.5;
+        }
+        settings.start_button_width = if settings.start_button_width.is_finite() { settings.start_button_width.clamp(1.0, 4.0) } else { 1.0 };
         if stored < 2 && settings.taskbar_mode == "auto_hide" {
             // Revision 2: an auto-hidden Windows 11 taskbar still pops up over the dock when the
             // cursor touches the screen edge, so the old default becomes "completely hidden".
@@ -368,6 +386,11 @@ impl Settings {
         settings.glass_frost_level = if settings.glass_frost_level.is_finite() { settings.glass_frost_level.clamp(0.0, 1.0) } else { DEFAULT_FROST_LEVEL };
         settings.dock_radius = if settings.dock_radius.is_finite() { settings.dock_radius.clamp(8.0, 34.0) } else { 22.0 };
         settings.glass_refraction = if settings.glass_refraction.is_finite() { settings.glass_refraction.clamp(0.5, 2.0) } else { 1.0 };
+        // Only a file this app stored itself (never a path) is shown as the Start button.
+        settings.start_button_image_path.take_if(|name| !crate::storage::media::valid_name(name));
+        if settings.start_button_fit != "contain" {
+            settings.start_button_fit = "cover".into();
+        }
         settings.schema = SCHEMA;
         (settings, migrated)
     }
@@ -408,10 +431,27 @@ mod tests {
     }
 
     #[test]
-    fn first_launch_is_french_matte_live_glass_with_hidden_taskbar() {
+    fn the_start_button_picture_is_only_ever_one_of_our_media_files() {
+        let (s, _) = Settings::parse(r#"{"schema":7,"startButtonImagePath":"frame-17.gif","startButtonWide":true,"startButtonFit":"contain"}"#);
+        assert_eq!(s.start_button_image_path.as_deref(), Some("frame-17.gif"));
+        assert_eq!(s.start_button_width, 2.5);
+        assert_eq!(s.start_button_fit, "contain");
+        let (s, _) = Settings::parse(r#"{"schema":7,"startButtonWidth":9}"#);
+        assert_eq!(s.start_button_width, 4.0);
+        let (s, _) = Settings::parse(r#"{"schema":7,"startButtonImagePath":"..\lucent.db","startButtonFit":"stretch"}"#);
+        assert_eq!(s.start_button_image_path, None);
+        assert_eq!(s.start_button_fit, "cover");
+        let d = Settings::default();
+        assert_eq!((d.start_button_image_path, d.start_button_width, d.start_button_fit.as_str()), (None, 1.0, "cover"));
+    }
+
+    #[test]
+    fn first_launch_is_french_lucent_beige_with_hidden_taskbar() {
         let s = Settings::default();
         assert_eq!(s.language, "fr");
-        assert_eq!(s.theme, "liquid-glass");
+        assert_eq!(s.theme, "beige");
+        assert!(s.win_key_menu);
+        assert!(Settings::parse(r#"{"theme":"black"}"#).0.win_key_menu, "a WinGlass settings file without the key gets it on");
         assert_eq!(s.glass_frost_level, DEFAULT_FROST_LEVEL);
         assert!(s.launch_at_login);
         assert_eq!(s.taskbar_mode, "completely_hidden");
