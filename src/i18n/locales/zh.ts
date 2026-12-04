@@ -945,7 +945,7 @@ export const zh: Dictionary = {
   "settings.visibleOnDesktop": "在桌面上保持显示",
   "settings.visibleOnDesktopHint": "当桌面位于前台或此屏幕没有打开的窗口时，栏保持显示",
   "settings.updates": "更新",
-  "settings.updates.hint": "每 6 小时自动检查",
+  "settings.updates.hint": "每小时自动检查",
   "settings.updates.check": "检查更新",
   "settings.updates.checking": "正在检查…",
   "settings.updates.upToDate": "Lucent 已是最新版本",

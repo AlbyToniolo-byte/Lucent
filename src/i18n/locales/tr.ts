@@ -945,7 +945,7 @@ export const tr: Dictionary = {
   "settings.visibleOnDesktop": "Masaüstünde görünür kal",
   "settings.visibleOnDesktopHint": "Masaüstü öndeyken veya bu ekranda açık pencere yokken çubuk görünür kalır",
   "settings.updates": "Güncellemeler",
-  "settings.updates.hint": "Her 6 saatte bir otomatik denetlenir",
+  "settings.updates.hint": "Her saat otomatik denetlenir",
   "settings.updates.check": "Güncellemeleri denetle",
   "settings.updates.checking": "Denetleniyor…",
   "settings.updates.upToDate": "Lucent güncel",

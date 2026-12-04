@@ -945,7 +945,7 @@ export const ar: Dictionary = {
   "settings.visibleOnDesktop": "يبقى ظاهرًا على سطح المكتب",
   "settings.visibleOnDesktopHint": "يبقى الشريط ظاهرًا عندما يكون سطح المكتب في المقدمة أو لا توجد نوافذ مفتوحة على هذه الشاشة",
   "settings.updates": "التحديثات",
-  "settings.updates.hint": "يتم التحقق تلقائيًا كل 6 ساعات",
+  "settings.updates.hint": "يتم التحقق تلقائيًا كل ساعة",
   "settings.updates.check": "التحقق من التحديثات",
   "settings.updates.checking": "جارٍ التحقق…",
   "settings.updates.upToDate": "Lucent محدّث",

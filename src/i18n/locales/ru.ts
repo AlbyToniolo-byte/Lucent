@@ -945,7 +945,7 @@ export const ru: Dictionary = {
   "settings.visibleOnDesktop": "Видна на рабочем столе",
   "settings.visibleOnDesktopHint": "Панель остаётся, пока рабочий стол на переднем плане или на этом экране нет открытых окон",
   "settings.updates": "Обновления",
-  "settings.updates.hint": "Проверяются автоматически каждые 6 часов",
+  "settings.updates.hint": "Проверяются автоматически каждый час",
   "settings.updates.check": "Проверить обновления",
   "settings.updates.checking": "Проверка…",
   "settings.updates.upToDate": "Lucent обновлён",

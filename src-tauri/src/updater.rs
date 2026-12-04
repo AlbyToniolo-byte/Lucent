@@ -1,6 +1,6 @@
 //! Self-update from GitHub Releases (`latest.json`, signed with the Tauri updater key).
 //!
-//! One check 10 s after start, then every 6 h, plus « Check for updates » in Settings. A newer
+//! One check 10 s after start, then every hour (a release is noticed, and its toast shown, within the hour), plus « Check for updates » in Settings. A newer
 //! release is downloaded and kept; the user installs it with « Restart to update » (a toast and
 //! Settings › General offer it). Installing restores the native taskbar first (invariant 2), then
 //! the passive NSIS installer replaces the exe and relaunches lucent.
@@ -14,7 +14,7 @@ use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 const FIRST_CHECK: Duration = Duration::from_secs(10);
-const EVERY: Duration = Duration::from_secs(6 * 3600);
+const EVERY: Duration = Duration::from_secs(3600);
 
 /// The downloaded release waiting for « Restart to update ».
 static READY: Lazy<Mutex<Option<(Update, Vec<u8>)>>> = Lazy::new(|| Mutex::new(None));
