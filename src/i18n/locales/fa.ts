@@ -945,7 +945,7 @@ export const fa: Dictionary = {
   "settings.visibleOnDesktop": "نمایان روی دسکتاپ",
   "settings.visibleOnDesktopHint": "وقتی دسکتاپ در جلو است یا این صفحه پنجره بازی ندارد، نوار نمایان می‌ماند",
   "settings.updates": "به‌روزرسانی‌ها",
-  "settings.updates.hint": "هر ۶ ساعت به‌طور خودکار بررسی می‌شود",
+  "settings.updates.hint": "هر ساعت به‌طور خودکار بررسی می‌شود",
   "settings.updates.check": "بررسی به‌روزرسانی",
   "settings.updates.checking": "در حال بررسی…",
   "settings.updates.upToDate": "Lucent به‌روز است",

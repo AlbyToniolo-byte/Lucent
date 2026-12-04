@@ -945,7 +945,7 @@ export const de: Dictionary = {
   "settings.visibleOnDesktop": "Auf dem Desktop sichtbar",
   "settings.visibleOnDesktopHint": "Die Leiste bleibt, solange der Desktop vorne ist oder dieser Bildschirm kein offenes Fenster hat",
   "settings.updates": "Updates",
-  "settings.updates.hint": "Automatisch alle 6 Stunden geprüft",
+  "settings.updates.hint": "Automatisch jede Stunde geprüft",
   "settings.updates.check": "Nach Updates suchen",
   "settings.updates.checking": "Wird geprüft…",
   "settings.updates.upToDate": "Lucent ist aktuell",

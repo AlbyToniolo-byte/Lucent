@@ -945,7 +945,7 @@ export const ja: Dictionary = {
   "settings.visibleOnDesktop": "デスクトップで表示したまま",
   "settings.visibleOnDesktopHint": "デスクトップが前面にあるか、この画面に開いているウィンドウがない間はバーを表示",
   "settings.updates": "アップデート",
-  "settings.updates.hint": "6 時間ごとに自動で確認",
+  "settings.updates.hint": "1 時間ごとに自動で確認",
   "settings.updates.check": "アップデートを確認",
   "settings.updates.checking": "確認中…",
   "settings.updates.upToDate": "Lucent は最新です",

@@ -958,7 +958,7 @@ export const nl: Dictionary = {
   "settings.visibleOnDesktop": "Zichtbaar op het bureaublad",
   "settings.visibleOnDesktopHint": "De balk blijft staan zolang het bureaublad vooraan staat of dit scherm geen open venster heeft",
   "settings.updates": "Updates",
-  "settings.updates.hint": "Elke 6 uur automatisch gecontroleerd",
+  "settings.updates.hint": "Elk uur automatisch gecontroleerd",
   "settings.updates.check": "Controleren op updates",
   "settings.updates.checking": "Controleren…",
   "settings.updates.upToDate": "Lucent is up-to-date",

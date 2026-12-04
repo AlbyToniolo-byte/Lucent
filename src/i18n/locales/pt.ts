@@ -945,7 +945,7 @@ export const pt: Dictionary = {
   "settings.visibleOnDesktop": "Visível na área de trabalho",
   "settings.visibleOnDesktopHint": "A barra fica enquanto a área de trabalho está à frente ou esta tela não tem janelas abertas",
   "settings.updates": "Atualizações",
-  "settings.updates.hint": "Verificadas automaticamente a cada 6 horas",
+  "settings.updates.hint": "Verificadas automaticamente a cada hora",
   "settings.updates.check": "Verificar atualizações",
   "settings.updates.checking": "Verificando…",
   "settings.updates.upToDate": "O Lucent está atualizado",

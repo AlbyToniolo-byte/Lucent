@@ -945,7 +945,7 @@ export const ko: Dictionary = {
   "settings.visibleOnDesktop": "바탕 화면에서 계속 표시",
   "settings.visibleOnDesktopHint": "바탕 화면이 앞에 있거나 이 화면에 열린 창이 없으면 바가 계속 표시됩니다",
   "settings.updates": "업데이트",
-  "settings.updates.hint": "6시간마다 자동으로 확인",
+  "settings.updates.hint": "1시간마다 자동으로 확인",
   "settings.updates.check": "업데이트 확인",
   "settings.updates.checking": "확인 중…",
   "settings.updates.upToDate": "Lucent가 최신 버전입니다",
