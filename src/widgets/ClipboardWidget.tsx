@@ -8,7 +8,7 @@ import { Popover, WidgetCard } from "../components/ui";
 import { useI18n, type Translate } from "../i18n";
 import { formatRelativeDay, formatTime } from "../lib/format";
 import { errorMessage, ipc, subscribe } from "../lib/ipc";
-import type { ClipItem, WidgetProps } from "../types/winglass";
+import type { ClipItem, WidgetProps } from "../types/lucent";
 
 function sampleClips(t: Translate): ClipItem[] {
   const now = Date.now();

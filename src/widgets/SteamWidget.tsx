@@ -6,7 +6,7 @@ import { BrandGlyph, Popover, ProviderState, WidgetCard } from "../components/ui
 import { useI18n } from "../i18n";
 import { ipc } from "../lib/ipc";
 import { usePreview, useProvider } from "../lib/hooks";
-import type { SteamData, SteamFriend, WidgetProps } from "../types/winglass";
+import type { SteamData, SteamFriend, WidgetProps } from "../types/lucent";
 
 /** Steam's own colours: in game green, online blue, away / busy faded blue. */
 function stateColor(f: SteamFriend): string {

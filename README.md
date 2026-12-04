@@ -1,22 +1,20 @@
-# WinGlass
+# Lucent
 
 Floating widget dock that replaces the Windows 10/11 taskbar (x64).
 
-Fork de [Ayoub-Yone/WinGlass](https://github.com/Ayoub-Yone/WinGlass) — [soutenir l'auteur original sur Ko-fi](https://ko-fi.com/ayoubyone)
+Fork de [Ayoub-Yone/Lucent](https://github.com/Ayoub-Yone/Lucent) (ex WinGlass)
 
-1. On that page, under **Assets**, click `WinGlass_<version>_x64-setup.exe`.
+1. On that page, under **Assets**, click `Lucent_<version>_x64-setup.exe`.
 2. Run it. If SmartScreen warns you (the app is not signed), click **More info**, then **Run anyway**.
 3. The bar appears at the bottom of the screen. Press **Ctrl + Alt + Shift + R** at any time to get the Windows taskbar back.
 
-[Support the project on Ko-fi](https://ko-fi.com/ayoubyone)
-
-![The WinGlass bar at the bottom of the screen](docs/winglass-dock.png)
+![The Lucent bar at the bottom of the screen](docs/lucent-dock.png)
 
 Pinned and open apps, built-in search, music, calendar, AI usage, system stats, volume and clock in a single bar.
 
-Télécharge `WinGlass_<version>_x64-setup.exe` dans la dernière [release](https://github.com/AlbyToniolo-byte/WinGlass/releases/latest).
+Télécharge `Lucent_<version>_x64-setup.exe` dans la dernière [release](https://github.com/AlbyToniolo-byte/WinGlass/releases/latest).
 L'application n'est pas signée : à l'avertissement SmartScreen, clique sur **Informations complémentaires**, puis **Exécuter quand même**.
-![Widgets: search, music, calendar, AI usage, CPU, volume, clock](docs/winglass-widgets.png)
+![Widgets: search, music, calendar, AI usage, CPU, volume, clock](docs/lucent-widgets.png)
 
 ## Supported systems (x64)
 
@@ -28,7 +26,7 @@ L'application n'est pas signée : à l'avertissement SmartScreen, clique sur **I
 Each release's notes give the SHA-256 hash of the installers. To compare:
 
 ```powershell
-Get-FileHash .\WinGlass_*_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Lucent_*_x64-setup.exe -Algorithm SHA256
 ```
 
 ## Good to know
@@ -36,8 +34,11 @@ Get-FileHash .\WinGlass_*_x64-setup.exe -Algorithm SHA256
 - **Ctrl + Alt + Shift + R** restores the Windows taskbar at any time (also: right-click the dock › "Restore and quit").
 - **Hide the dock automatically** (Settings › Dock): the bar hides when the cursor moves away and comes back at the bottom edge of any screen.
 - Automatic updates: the app checks GitHub Releases for new versions (no other data is sent).
-- No telemetry. Your data stays in `%APPDATA%\winglass`.
-- The app's interface is in English, French and 10 other languages (Settings › General).
+- No telemetry. Your data stays in `%APPDATA%\lucent`.
+- **Coming from WinGloss or WinGlass** (the former names): installing Lucent removes the old app, and the first start copies your settings, layout, pinned apps and images from `%APPDATA%\wingloss` (or `%APPDATA%\winglass`). The old folder stays as a backup.
+- **Windows key**: opens the Lucent menu. Press it again while the menu is open to get the Windows Start menu.
+- **Start button**: right-click it to use your own image or GIF, as a square icon or a wide banner.
+- The app's interface is in English, French and 12 other languages, Arabic and Persian right to left (Settings › General).
 
 ## Build from source
 
@@ -57,7 +58,7 @@ Stack: Tauri v2 (Rust, `windows` crate), React 19, TypeScript, Tailwind CSS v4, 
 
 ## Antivirus transparency
 
-An unsigned NSIS installer is sometimes flagged by one or two antivirus heuristics (false positive). These are the sensitive system APIs WinGlass uses, and why:
+An unsigned NSIS installer is sometimes flagged by one or two antivirus heuristics (false positive). These are the sensitive system APIs Lucent uses, and why:
 
 | API | Why | When |
 |---|---|---|
@@ -69,10 +70,10 @@ An unsigned NSIS installer is sometimes flagged by one or two antivirus heuristi
 | Registry `NotifyIconSettings` / `TrayNotify\IconStreams` | List the hidden notification-area icons. | When the ^ chevron opens |
 | SetupAPI, `DeviceIoControl` (disk number), `CM_Request_Device_EjectW` | List USB sticks and drives, "Safely remove hardware". Nothing is forced: a drive in use is refused. | Only with the Eject USB widget |
 
-WinGlass never reads or writes another process's memory, injects no code and creates no remote threads. Network: GitHub Releases (updates) and the services you configure (Open-Meteo weather by default). No telemetry.
+Lucent never reads or writes another process's memory, injects no code and creates no remote threads. Network: GitHub Releases (updates) and the services you configure (Open-Meteo weather by default). No telemetry.
 
 ## Code signing policy
 
 Les installateurs sont compilés par GitHub Actions à partir de ce dépôt public (`.github/workflows/release.yml`).
 Les mises à jour automatiques sont signées avec une clé dédiée. Les versions de ce fork sont publiées par AlbyToniolo-byte, avec sa propre clé.
-WinGlass ne collecte aucune donnée personnelle et ne contient aucun code malveillant.
+Lucent ne collecte aucune donnée personnelle et ne contient aucun code malveillant.

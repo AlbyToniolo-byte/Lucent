@@ -8,11 +8,16 @@
 //! * Idle gating: frames whose `AccumulatedFrames` is zero, that only moved the cursor, or whose
 //!   dirty/move rects do not intersect the dock rect are released without any readback, so a
 //!   static desktop costs no GPU copies and no IPC.
-//! * Full pause: while the theme is not liquid glass, or the dock is hidden behind a fullscreen
-//!   app, the duplication and D3D device are released and the thread parks on a condition
-//!   variable (0% CPU, 0% GPU) until something changes.
-//! * The dock window is excluded from capture (WDA_EXCLUDEFROMCAPTURE) while liquid glass is on,
-//!   so the shader sees what is *behind* the dock rather than the dock itself. Before Windows 10
+//! * Full pause: while the theme is not liquid glass, or the dock is hidden (fullscreen app, auto-hide),
+//!   the duplication and D3D device are released and the thread parks on a condition variable
+//!   (0% CPU, 0% GPU) until something changes. A failing duplication (DXGI_ERROR_ACCESS_LOST: mode
+//!   change, secure desktop, another app's exclusive fullscreen) is released and retried with a growing
+//!   back-off (`backoff`), never re-created in a tight loop.
+//! * The dock window is excluded from capture (WDA_EXCLUDEFROMCAPTURE) only while its live glass is on
+//!   screen, so the shader sees what is *behind* the dock rather than the dock itself. Hidden (fullscreen
+//!   app, auto-hide) the exclusion is dropped (WDA_NONE): NVIDIA ShadowPlay / the NVIDIA App treat any
+//!   window with a capture affinity as protected content and stopped recording games because of the
+//!   hidden dock. WDA_MONITOR is never used. Before Windows 10
 //!   2004 (8.1, early 10) that flag acts as WDA_MONITOR (a black window in its own capture), so
 //!   nothing is captured there: the dock and Settings keep their frosted fallback surfaces.
 //! * Frames are served to WebGL through the `glass://capture?t=<seq>` URI scheme.
@@ -43,7 +48,7 @@ use windows::Win32::Graphics::Dxgi::{
     IDXGIAdapter1, IDXGIFactory1, IDXGIOutput1, IDXGIOutputDuplication, IDXGIResource,
 };
 use windows::Win32::Foundation::POINT;
-use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowDisplayAffinity, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE};
+use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowDisplayAffinity, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WINDOW_DISPLAY_AFFINITY};
 use windows::core::Interface;
 
 use super::FrameBuffer;
@@ -55,10 +60,10 @@ static ENABLED: AtomicBool = AtomicBool::new(false);
 static SNAPSHOT: AtomicBool = AtomicBool::new(false);
 /// The snapshot for the current rect is taken: the dock is capturable again and nothing is duplicated.
 static SNAP_DONE: AtomicBool = AtomicBool::new(false);
-/// When the exclusion went back on for a new snapshot (DWM applies it on a later composition).
-static SNAP_ARMED: Lazy<Mutex<Instant>> = Lazy::new(|| Mutex::new(Instant::now()));
-/// Wait this long after re-excluding the dock before taking the snapshot, so it is not in it.
-const SNAP_SETTLE: Duration = Duration::from_millis(150);
+/// When the dock's exclusion last went on (DWM applies it on a later composition).
+static EXCLUDED_AT: Lazy<Mutex<Instant>> = Lazy::new(|| Mutex::new(Instant::now()));
+/// Wait this long after excluding a dock before capturing behind it, so it is not in the picture.
+const EXCLUDE_SETTLE: Duration = Duration::from_millis(150);
 /// Dock hidden behind a fullscreen app: nothing to composite, so nothing to capture.
 static PAUSED: AtomicBool = AtomicBool::new(false);
 static FORCE_FULL: AtomicBool = AtomicBool::new(true);
@@ -211,47 +216,64 @@ pub fn frame_seq() -> u64 {
     LATEST.lock().seq
 }
 
-/// Pause while the dock is hidden behind a fullscreen app; resume with a fresh full frame.
+/// Pause while the dock is hidden (fullscreen app, auto-hide): the duplication is released and the
+/// dock is capturable again; resume re-excludes it and takes a fresh full frame once that settled.
 pub fn set_paused(paused: bool) {
     if PAUSED.swap(paused, Ordering::SeqCst) != paused {
         FORCE_FULL.store(true, Ordering::SeqCst);
         if !paused {
             rearm_snapshot();
         }
+        apply_affinity();
         wake();
     }
 }
 
-/// Exclude the dock from capture while live glass is on (so the duplication sees what is behind
-/// it, never the dock itself), and clear the exclusion otherwise. Idempotent.
+/// The dock's affinity: excluded from capture only while its live glass is shown (enabled, not paused,
+/// not a finished snapshot), WDA_NONE otherwise. Idempotent.
+fn wanted_affinity(enabled: bool, paused: bool, frozen: bool) -> WINDOW_DISPLAY_AFFINITY {
+    if enabled && !paused && !frozen { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE }
+}
+
 fn apply_affinity() {
     let raw = DOCK_HWND.load(Ordering::SeqCst);
     if raw == 0 {
         return;
     }
-    let hwnd = HWND(raw as *mut core::ffi::c_void);
     let frozen = SNAPSHOT.load(Ordering::SeqCst) && SNAP_DONE.load(Ordering::SeqCst);
-    let wanted = if ENABLED.load(Ordering::SeqCst) && !frozen { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE };
-    unsafe {
-        let mut current = 0u32;
-        if GetWindowDisplayAffinity(hwnd, &mut current).is_ok() && current == wanted.0 {
-            return;
-        }
-        let _ = SetWindowDisplayAffinity(hwnd, wanted);
+    let wanted = wanted_affinity(ENABLED.load(Ordering::SeqCst), PAUSED.load(Ordering::SeqCst), frozen);
+    if set_affinity(raw, wanted) && wanted == WDA_EXCLUDEFROMCAPTURE {
+        *EXCLUDED_AT.lock() = Instant::now();
     }
 }
 
 /// Called from the 500 ms watcher: re-assert the wanted affinity if a style change dropped it.
 pub fn verify_affinity() {
-    if ENABLED.load(Ordering::SeqCst) {
-        apply_affinity();
+    apply_affinity();
+}
+
+/// Set `wanted` on `raw` if it differs; true when it changed.
+fn set_affinity(raw: isize, wanted: WINDOW_DISPLAY_AFFINITY) -> bool {
+    let hwnd = HWND(raw as *mut core::ffi::c_void);
+    unsafe {
+        let mut current = 0u32;
+        if GetWindowDisplayAffinity(hwnd, &mut current).is_ok() && current == wanted.0 {
+            return false;
+        }
+        SetWindowDisplayAffinity(hwnd, wanted).is_ok()
     }
+}
+
+/// Delay before retrying a duplication that failed `failures` times in a row: 250 ms doubling up to 5 s.
+/// DXGI_ERROR_ACCESS_LOST repeats for as long as a secure desktop / exclusive fullscreen app holds the
+/// output; re-creating the device and duplication every 250 ms then fought other capture software.
+fn backoff(failures: u32) -> Duration {
+    Duration::from_millis((250u64 << failures.saturating_sub(1).min(5)).min(5_000))
 }
 
 /// Snapshot mode: exclude the dock again and take a fresh snapshot (new rect, resume, mode switch).
 fn rearm_snapshot() {
     if SNAPSHOT.load(Ordering::SeqCst) && SNAP_DONE.swap(false, Ordering::SeqCst) {
-        *SNAP_ARMED.lock() = Instant::now();
         FORCE_FULL.store(true, Ordering::SeqCst);
         apply_affinity();
     }
@@ -263,7 +285,6 @@ pub fn set_snapshot(enabled: bool) {
         return;
     }
     SNAP_DONE.store(false, Ordering::SeqCst);
-    *SNAP_ARMED.lock() = Instant::now();
     FORCE_FULL.store(true, Ordering::SeqCst);
     apply_affinity();
     wake();
@@ -271,6 +292,29 @@ pub fn set_snapshot(enabled: bool) {
 
 fn inflate(rect: &RECT, by: i32) -> RECT {
     RECT { left: rect.left - by, top: rect.top - by, right: rect.right + by, bottom: rect.bottom + by }
+}
+
+/// Bounding box of two rects.
+fn union(a: &RECT, b: &RECT) -> RECT {
+    RECT { left: a.left.min(b.left), top: a.top.min(b.top), right: a.right.max(b.right), bottom: a.bottom.max(b.bottom) }
+}
+
+/// A forced refresh on a static desktop (the pill resized or moved a few px, nothing presented since): when the new
+/// pill lies inside `read`, the region the frame already holds, point `inner` at it and publish that frame again.
+/// Re-creating the D3D device and duplication instead re-captured everything for each small move and flickered on
+/// multi-monitor setups. `None`: the pill reaches past it, or there is no frame.
+fn republish(frame: &Mutex<FrameBuffer>, read: &RECT, pill: &RECT) -> Option<u64> {
+    if pill.left < read.left || pill.top < read.top || pill.right > read.right || pill.bottom > read.bottom {
+        return None;
+    }
+    let mut frame = frame.lock();
+    let (w, h) = ((read.right - read.left) as u32, (read.bottom - read.top) as u32);
+    if frame.seq == 0 || frame.width != w || frame.height != h {
+        return None;
+    }
+    frame.inner = inner_rect(read, pill);
+    frame.seq = SEQ.fetch_add(1, Ordering::SeqCst) + 1;
+    Some(frame.seq)
 }
 
 /// Where the pill sits inside the captured (padded, monitor-clamped) region: `[x, y, w, h]`.
@@ -294,6 +338,9 @@ pub fn set_enabled(app: &AppHandle, enabled: bool) {
     if was == enabled {
         return;
     }
+    // Snapshot mode: the still frame is dropped when liquid glass is left (below), so coming back must take a new
+    // one. A leftover SNAP_DONE kept the dock "frozen" on an empty frame: no glass, no bulge, CSS fallback.
+    SNAP_DONE.store(false, Ordering::SeqCst);
     FORCE_FULL.store(true, Ordering::SeqCst);
     if let Some(dock) = app.get_webview_window("dock") {
         if let Ok(raw) = dock.hwnd() {
@@ -320,6 +367,8 @@ struct Capture {
     metadata: Vec<u8>,
     /// Settings frame being built; swapped with the published buffer (no per-frame allocation).
     scratch: Vec<u8>,
+    /// Output-local region the dock frame was last read from (`None` once it may be stale): see `republish`.
+    dock_read: Option<RECT>,
 }
 
 fn contains_point(r: &RECT, x: i32, y: i32) -> bool {
@@ -377,7 +426,7 @@ impl Capture {
             let device = device.ok_or("no D3D11 device")?;
             let context = context.ok_or("no D3D11 context")?;
             let duplication = output.DuplicateOutput(&device).map_err(|e| format!("DuplicateOutput: {e}"))?;
-            Ok(Capture { device, context, duplication, desktop: desc.DesktopCoordinates, staging: [None, None], metadata: Vec::new(), scratch: Vec::new() })
+            Ok(Capture { device, context, duplication, desktop: desc.DesktopCoordinates, staging: [None, None], metadata: Vec::new(), scratch: Vec::new(), dock_read: None })
         }
     }
 
@@ -598,11 +647,12 @@ fn cursor_pos() -> Option<(i32, i32)> {
 
 pub fn start(app: AppHandle) {
     std::thread::Builder::new()
-        .name("winglass-dxgi".into())
+        .name("lucent-dxgi".into())
         .spawn(move || {
             let mut capture: Option<Capture> = None;
             let mut last_panel = Instant::now() - PANEL_MIN_INTERVAL;
             let mut blank_tries = 0u32;
+            let mut failures = 0u32;
             loop {
                 let (dock, panel) = targets();
                 let Some(anchor) = dock.or(panel) else {
@@ -635,7 +685,8 @@ pub fn start(app: AppHandle) {
                         Err(err) => {
                             set_status(&format!("error: {err}"));
                             capture = None;
-                            std::thread::sleep(Duration::from_millis(1000));
+                            failures += 1;
+                            std::thread::sleep(backoff(failures).max(Duration::from_millis(1000)));
                             continue;
                         }
                     }
@@ -645,6 +696,10 @@ pub fn start(app: AppHandle) {
                 let dock_region = dock.and_then(|rect| Some((cap.local_rect(&inflate(&rect, BLUR_MARGIN))?, cap.local_rect(&rect)?)));
                 // Settings: exactly its own rect (clamped to this output).
                 let panel_region = panel.and_then(|rect| cap.local_rect(&rect).map(|local| (local, rect)));
+                if dock_region.is_none() {
+                    // Not read meanwhile (Settings alone keeps the duplication): the dock frame may go stale.
+                    cap.dock_read = None;
+                }
                 if dock_region.is_none() && panel_region.is_none() {
                     std::thread::sleep(Duration::from_millis(200));
                     continue;
@@ -658,8 +713,8 @@ pub fn start(app: AppHandle) {
                 // AcquireNextFrame normally returns the complete current image (when it comes without
                 // one, `forced_read` skips it).
                 let dock_force = dock_region.is_some() && FORCE_FULL.load(Ordering::SeqCst);
-                // Snapshot mode: give DWM time to apply the exclusion before taking the picture.
-                if dock_force && SNAPSHOT.load(Ordering::SeqCst) && SNAP_ARMED.lock().elapsed() < SNAP_SETTLE {
+                // Give DWM time to apply a fresh exclusion (start, resume, snapshot) before taking the picture.
+                if dock_force && EXCLUDED_AT.lock().elapsed() < EXCLUDE_SETTLE {
                     std::thread::sleep(Duration::from_millis(30));
                     continue;
                 }
@@ -667,8 +722,17 @@ pub fn start(app: AppHandle) {
                 let forced = dock_force || panel_force;
                 let timeout = if forced { 100 } else { ACQUIRE_TIMEOUT_MS };
                 match unsafe { cap.duplication.AcquireNextFrame(timeout, &mut info, &mut resource) } {
-                    Ok(()) => {}
+                    Ok(()) => failures = 0,
                     Err(err) if err.code() == DXGI_ERROR_WAIT_TIMEOUT => {
+                        // Static desktop: the frame held is still current, republished if the new pill fits in it.
+                        // (Snapshot mode needs its real capture: the exclusion flips around it.)
+                        if dock_force && !panel_force && !SNAPSHOT.load(Ordering::SeqCst) {
+                            if let Some(seq) = cap.dock_read.zip(dock_region).and_then(|(read, (_, pill))| republish(&LATEST, &read, &pill)) {
+                                FORCE_FULL.store(false, Ordering::SeqCst);
+                                let _ = app.emit_to("dock", "glass:frame", seq);
+                                continue;
+                            }
+                        }
                         if forced {
                             capture = None;
                             std::thread::sleep(Duration::from_millis(50));
@@ -682,8 +746,12 @@ pub fn start(app: AppHandle) {
                         if LAST_ERROR.swap(code, Ordering::Relaxed) != code {
                             crate::win32::exit_log(&format!("dxgi: AcquireNextFrame failed 0x{:08X}", code as u32));
                         }
+                        // Released at once (another app may want the output); retried after a growing pause.
                         capture = None;
-                        std::thread::sleep(Duration::from_millis(250));
+                        failures += 1;
+                        let wait = backoff(failures);
+                        set_status(&format!("lost (0x{:08X}), retry in {} ms", code as u32, wait.as_millis()));
+                        std::thread::sleep(wait);
                         continue;
                     }
                 }
@@ -700,9 +768,12 @@ pub fn start(app: AppHandle) {
                 };
                 let texture = resource.as_ref().and_then(|r| r.cast::<ID3D11Texture2D>().ok());
                 if let (Some(texture), Some((local, pill))) = (texture.as_ref(), dock_region) {
-                    if dock_force || (presented && cap.region_changed(&info, &local)) {
+                    // After a republish the frame still holds the older region: a change in either refreshes it.
+                    let watch = cap.dock_read.map_or(local, |read| union(&read, &local));
+                    if dock_force || (presented && cap.region_changed(&info, &watch)) {
                         match cap.read_region(texture, &local, inner_rect(&local, &pill), 0, &LATEST) {
                             Ok(seq) => {
+                                cap.dock_read = Some(local);
                                 FORCE_FULL.store(false, Ordering::SeqCst);
                                 if let Some(seq) = seq {
                                     let _ = app.emit_to("dock", "glass:frame", seq);
@@ -798,6 +869,41 @@ mod tests {
         // Twice the DPI: the pill doubles around the new centre.
         let to2 = RECT { left: 1920, top: 1920, right: 5760, bottom: 2160 };
         assert_eq!(moved_rect(&pill, &from, &to2, 2.0), RECT { left: 3440, top: 2000, right: 4240, bottom: 2120 });
+    }
+
+    #[test]
+    fn the_dock_is_only_excluded_from_capture_while_its_live_glass_shows() {
+        assert_eq!(wanted_affinity(true, false, false), WDA_EXCLUDEFROMCAPTURE);
+        // Hidden behind a fullscreen game / auto-hidden: capturable, so NVIDIA ShadowPlay keeps recording.
+        assert_eq!(wanted_affinity(true, true, false), WDA_NONE);
+        // Snapshot taken, or another theme.
+        assert_eq!(wanted_affinity(true, false, true), WDA_NONE);
+        assert_eq!(wanted_affinity(false, false, false), WDA_NONE);
+    }
+
+    #[test]
+    fn failed_duplications_back_off_instead_of_spinning() {
+        let waits: Vec<u128> = (1..=8).map(|n| backoff(n).as_millis()).collect();
+        assert_eq!(waits, [250, 500, 1000, 2000, 4000, 5000, 5000, 5000]);
+        assert_eq!(backoff(0).as_millis(), 250);
+    }
+
+    #[test]
+    fn a_pill_inside_the_held_region_republishes_that_frame() {
+        let read = RECT { left: 100, top: 900, right: 1300, bottom: 1080 };
+        let old = SEQ.fetch_add(1, Ordering::SeqCst) + 1;
+        let frame = Mutex::new(FrameBuffer { seq: old, width: 1200, height: 180, inner: [64, 64, 1072, 52], bgra: vec![0; 1200 * 180 * 4], lum: 0.0 });
+        // Three px wider on the right: same pixels, the pill now ends further inside them.
+        let pill = RECT { left: 164, top: 964, right: 1239, bottom: 1016 };
+        let seq = republish(&frame, &read, &pill).expect("republished");
+        assert!(seq > old && frame.lock().seq == seq);
+        assert_eq!(frame.lock().inner, [64, 64, 1075, 52]);
+        // Past the held region, or no frame at all: a real capture is needed.
+        assert!(republish(&frame, &read, &RECT { right: 1301, ..pill }).is_none());
+        assert!(republish(&frame, &read, &RECT { top: 899, ..pill }).is_none());
+        frame.lock().seq = 0;
+        assert!(republish(&frame, &read, &pill).is_none());
+        assert_eq!(union(&read, &RECT { left: 50, top: 950, right: 1200, bottom: 1100 }), RECT { left: 50, top: 900, right: 1300, bottom: 1100 });
     }
 
     #[test]
