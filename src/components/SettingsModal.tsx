@@ -11,7 +11,6 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
-  Coffee,
   KeyRound,
   LayoutGrid,
   LogIn,
@@ -100,7 +99,6 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "general", label: "settings.winKeySearch", hint: "settings.winKeySearchHint" },
   { tab: "widgets", label: "settings.addWidgets", hint: "settings.addWidgetsDesc" },
   { tab: "general", label: "settings.language" },
-  { tab: "general", label: "settings.supportLabel", hint: "settings.supportHint" },
   { tab: "appearance", label: "settings.glassStyle" },
   { tab: "appearance", label: "settings.surface" },
   { tab: "appearance", label: "settings.frost" },
@@ -183,7 +181,6 @@ function Bento({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-2 gap-3">{children}</div>;
 }
 
-const SUPPORT_URL = "https://ko-fi.com/ayoubyone";
 
 function Row(props: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -443,13 +440,6 @@ function GeneralTab({ s }: { s: Settings }) {
         </div>
       </Section>
       <UpdatesSection />
-      <Section title={t("settings.support")}>
-        <Row label={t("settings.supportLabel")} hint={t("settings.supportHint")}>
-          <button className="lgs-violet lb-focus flex items-center gap-1 rounded-full border-none px-3 py-1 text-[12px] font-semibold" onClick={() => void ipc.openTarget(SUPPORT_URL)}>
-            <Coffee size={12} /> Ko-fi
-          </button>
-        </Row>
-      </Section>
     </Bento>
   );
 }

@@ -2,13 +2,11 @@
 
 Floating widget dock that replaces the Windows 10/11 taskbar (x64).
 
-Fork de [Ayoub-Yone/Lucent](https://github.com/Ayoub-Yone/Lucent) (ex WinGlass) — [soutenir l'auteur original sur Ko-fi](https://ko-fi.com/ayoubyone)
+Fork de [Ayoub-Yone/Lucent](https://github.com/Ayoub-Yone/Lucent) (ex WinGlass)
 
 1. On that page, under **Assets**, click `Lucent_<version>_x64-setup.exe`.
 2. Run it. If SmartScreen warns you (the app is not signed), click **More info**, then **Run anyway**.
 3. The bar appears at the bottom of the screen. Press **Ctrl + Alt + Shift + R** at any time to get the Windows taskbar back.
-
-[Support the project on Ko-fi](https://ko-fi.com/ayoubyone)
 
 ![The Lucent bar at the bottom of the screen](docs/lucent-dock.png)
 
