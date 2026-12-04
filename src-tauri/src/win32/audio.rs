@@ -5,7 +5,7 @@
 //! callbacks. Tauri commands talk to it over a channel; it answers with the fresh state.
 //!
 //! * `IAudioEndpointVolumeCallback` pushes external changes (media keys, the volume flyout,
-//!   Liner, the mixer) to the dock as `audio:state` immediately — nothing is polled.
+//!   Liner, the mixer) to the dock as `audio:state` immediately; nothing is polled.
 //! * `IMMNotificationClient` re-binds the endpoint when the default output device changes or a
 //!   device appears / disappears.
 //! * Switching the default output uses the shell's `IPolicyConfig` (the interface the Sound

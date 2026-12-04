@@ -1,7 +1,7 @@
 // WebGL2 liquid glass: the live desktop behind the dock seen through a curved, refracting capsule.
 //
 // Pipeline (renders only when a new backdrop frame arrives, the canvas resizes, the optics change,
-// the cursor moves over the dock or the adaptive luminance is still easing — never on an idle rAF
+// the cursor moves over the dock or the adaptive luminance is still easing, never on an idle rAF
 // loop, so a static desktop costs zero GPU work):
 //   upload  glass://capture BGRA  ->  source texture (swizzled to RGB in the first pass)
 //           The live capture includes a 64px margin around the pill (X-Inner says where the pill
@@ -23,14 +23,14 @@
 //               screen-edge rim swells a little when the cursor rides it; the ends stretch ~3px
 //             · dual-layer Fresnel: crisp 1px outer edge reflection + soft top-lip bevel light,
 //               a glossy top sheen, a bottom inner reflection, and a specular glint gliding along
-//               the warped rim with the cursor — all tinted by the dock's live ambient colour
+//               the warped rim with the cursor, all tinted by the dock's live ambient colour
 //               (Ambiance Musique), eased like the CSS bar glow, plus a tinted glow in the meniscus
 //             · vibrancy ×1.32 (luminance preserving), adaptive veil from the scene luminance,
 //               soft inner shadow, anti-aliased mask, drop shadow from the same SDF.
-//               Hover only re-runs this composite pass — the blur stays cached.
+//               Hover only re-runs this composite pass; the blur stays cached.
 
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { brightDiffusion, type FrostPreset } from "../engine/ThemeEngine";
 import { subscribe } from "../lib/ipc";
 import { MAG_HEADROOM, getGlassHover, onGlassHover } from "../lib/magnify";
@@ -637,7 +637,7 @@ class GlassRenderer {
 
 const CAPTURE_URL = convertFileSrc("capture", "glass");
 
-/** `X-Inner: x,y,w,h` — the pill inside the frame; the whole frame when absent or malformed. */
+/** `X-Inner: x,y,w,h`, the pill inside the frame; the whole frame when absent or malformed. */
 function parseInner(header: string | null, width: number, height: number): [number, number, number, number] {
   const parts = (header ?? "").split(",").map(Number);
   const [x, y, w, h] = parts;
@@ -695,7 +695,7 @@ function cssRgb(css: string): [number, number, number] {
 
 /**
  * Renders behind the dock pill. `onActiveChange(true)` once the first desktop frame has been
- * drawn — until then (or if capture is unavailable) the dock shows its CSS fallback surface.
+ * drawn; until then (or if capture is unavailable) the dock shows its CSS fallback surface.
  * The eased luminance is mirrored on the pill as `--lb-glass-lum` / `data-glass-bright` so the
  * foreground can add contrast shadows over bright desktops. `ambient` is the dock's live palette
  * (Ambiance Musique, up to 3 colours), or empty for neutral white highlights. `tintFill` (0..1) also
@@ -730,6 +730,8 @@ export function LiquidGlassCanvas(props: {
   const activeCb = useRef(onActiveChange);
   activeCb.current = onActiveChange;
   const redraw = useRef<(() => void) | null>(null);
+  // Bumped when the browser gives back a lost WebGL context: the renderer is rebuilt from scratch.
+  const [generation, setGeneration] = useState(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -745,6 +747,9 @@ export function LiquidGlassCanvas(props: {
     rendererRef.current = renderer;
 
     let disposed = false;
+    // GPU process reset (driver update or reset, DWM restart): every GL object is gone until the
+    // context comes back, so nothing is drawn or uploaded meanwhile and the CSS fallback shows.
+    let lost = false;
     let inflight = false;
     let wanted = 0;
     let fetched = -1;
@@ -776,7 +781,7 @@ export function LiquidGlassCanvas(props: {
 
     const draw = (now: number) => {
       raf = 0;
-      if (disposed) return;
+      if (disposed || lost) return;
       // More diffusion over bright backdrops (from the eased luminance), in 0.1 steps so the cached
       // blur pyramid is rebuilt at most ~10 times while the luminance eases.
       const frost = brightDiffusion(frostRef.current, lum < 0 ? 0 : Math.round(10 * smoothstep(0.4, 0.8, lum)) / 10);
@@ -826,7 +831,7 @@ export function LiquidGlassCanvas(props: {
           const w = Number(resp.headers.get("X-Width"));
           const h = Number(resp.headers.get("X-Height"));
           const buf = new Uint8Array(await resp.arrayBuffer());
-          if (w > 0 && h > 0 && buf.length === w * h * 4 && !disposed) {
+          if (w > 0 && h > 0 && buf.length === w * h * 4 && !disposed && !lost) {
             renderer.upload(w, h, buf, parseInner(resp.headers.get("X-Inner"), w, h));
             scheduleDraw();
           }
@@ -863,6 +868,22 @@ export function LiquidGlassCanvas(props: {
       if (hasFrame) scheduleDraw();
     });
 
+    // preventDefault keeps the context restorable; once it is back the effect runs again.
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      lost = true;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      if (hasFrame) {
+        hasFrame = false;
+        activeCb.current(false);
+      }
+      console.warn("[lucent] liquid glass lost its WebGL context");
+    };
+    const onRestored = () => setGeneration((g) => g + 1);
+    canvas.addEventListener("webglcontextlost", onLost);
+    canvas.addEventListener("webglcontextrestored", onRestored);
+
     // Solid themes never read the desktop: their flat source is uploaded by the effect below.
     const off = solidRef.current
       ? () => undefined
@@ -883,14 +904,17 @@ export function LiquidGlassCanvas(props: {
       off();
       offHover();
       ro.disconnect();
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
       if (raf) cancelAnimationFrame(raf);
-      renderer.dispose();
+      // A lost context's objects are already gone (deleting them on the restored one only warns).
+      if (!lost) renderer.dispose();
       host?.style.removeProperty("--lb-glass-lum");
       host?.style.removeProperty("--glass-contrast-boost");
       if (host) delete host.dataset.glassBright;
       activeCb.current(false);
     };
-  }, []);
+  }, [generation]);
 
   // Solid source: a small flat frame of the theme's surface colour (BGRA, like the capture).
   useEffect(() => {
@@ -909,7 +933,7 @@ export function LiquidGlassCanvas(props: {
     }
     renderer.upload(w, h, px, [0, 0, w, h]);
     redraw.current?.();
-  }, [solid]);
+  }, [solid, generation]);
 
   // Slider / theme / radius / ambient / bulge changes re-composite the frame already on the GPU.
   useEffect(() => {

@@ -1,9 +1,9 @@
 //! Notification-area apps behind the dock's « Afficher les icônes cachées » chevron.
 //!
-//! **Silent enumeration** — the Windows tray / overflow UI is never shown, focused or clicked:
+//! **Silent enumeration**: the Windows tray / overflow UI is never shown, focused or clicked:
 //! 1. Windows 11 records every app that ever showed a tray icon under
-//!    `HKCU\Control Panel\NotifyIconSettings\<id>` (`ExecutablePath` — possibly prefixed with a
-//!    Known Folder GUID —, `InitialTooltip`, `IsPromoted`, `IconSnapshot`). An entry is live when
+//!    `HKCU\Control Panel\NotifyIconSettings\<id>` (`ExecutablePath`, possibly prefixed with a
+//!    Known Folder GUID, `InitialTooltip`, `IsPromoted`, `IconSnapshot`). An entry is live when
 //!    its executable is running. lucent's own entry is listed too (`is_self`).
 //! 2. UI Automation (`TreeScope_Descendants`) reads `NotifyItemIcon`s from `Shell_TrayWnd` and the
 //!    overflow (`TopLevelWindowForOverflowXamlIsland`) **only when Windows already exposes them**
@@ -17,13 +17,13 @@
 //!
 //! Icons: the executable's (SHGetFileInfo, bounded LRU), else one of the app's window icons
 //! (WM_GETICON / GCLP_HICON), else the shell's `IconSnapshot`; with none the dock draws a fallback
-//! glyph — an item is never dropped for lack of an icon.
+//! glyph; an item is never dropped for lack of an icon.
 //!
 //! **Actions** act on the application, never on the shell:
-//! * Open — restore + focus the app's main window; else a silent UIA Invoke when the item happens
+//! * Open: restore + focus the app's main window; else a silent UIA Invoke when the item happens
 //!   to be exposed (no cursor, no reveal); else relaunch the executable (single-instance tray apps
 //!   surface their window); else show its hidden window.
-//! * Quit — `WM_CLOSE` to every top-level window of the app's processes, then, once no visible
+//! * Quit: `WM_CLOSE` to every top-level window of the app's processes, then, once no visible
 //!   window remains, terminate what is still running (a visible "save changes?" prompt is left alone).
 //! lucent's own entry is handled by the dock (Settings modal / restore-and-quit).
 //!

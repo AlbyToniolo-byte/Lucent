@@ -127,7 +127,7 @@ struct PinnedShortcut {
     target: Option<String>,
 }
 
-/// Successful icon extractions only — failures are retried on the next request. Bounded: a long
+/// Successful icon extractions only; failures are retried on the next request. Bounded: a long
 /// session sees many short-lived windows, and each PNG data URL is several KB.
 pub const ICON_CACHE_CAPACITY: usize = 64;
 static ICON_CACHE: Lazy<Mutex<LruCache<String>>> = Lazy::new(|| Mutex::new(LruCache::new(ICON_CACHE_CAPACITY)));
@@ -1034,7 +1034,7 @@ const LAUNCH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
 fn launch_on_sta(target: &str, new_window: bool) -> Result<(), String> {
     // The click on the dock was the last input, so this process may set the foreground: pass that
     // right on. The dock is never activated, and a consent prompt or window requested from the
-    // background only flashes a button on the (hidden) taskbar — the "nothing happens" launch bug.
+    // background only flashes a button on the (hidden) taskbar: the "nothing happens" launch bug.
     unsafe {
         let _ = AllowSetForegroundWindow(ASFW_ANY);
     }

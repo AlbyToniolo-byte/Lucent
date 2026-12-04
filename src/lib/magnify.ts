@@ -10,7 +10,7 @@ import type { DockPosition } from "../types/lucent";
 //   --mag-lift-y/-x   the icon's lift toward the screen centre (−4 px docked bottom, +4 px top / left)
 //
 // Local compression, not expansion: the hovered icon grows to ~1.34× while its neighbours shrink
-// (~0.84× at distance 1, ~0.92× at distance 2 — a Mexican-hat profile), so the strip keeps its
+// (~0.84× at distance 1, ~0.92× at distance 2, a Mexican-hat profile), so the strip keeps its
 // resting footprint. `layoutStrip` keeps the point under the cursor fixed (like the macOS dock) and
 // clamps the strip to its resting bounds: no icon is ever pushed into a neighbouring widget, past
 // the capsule's ends, or (vertical clamp from the measured geometry) above or below the capsule.
@@ -172,7 +172,7 @@ export interface MagnifierOptions {
   onActiveChange?: (active: boolean) => void;
 }
 
-const SPRING = 18; // 1/s — settles in ~0.22 s, no overshoot
+const SPRING = 18; // 1/s, settles in ~0.22 s, no overshoot
 /** Angular frequency of the glass cursor spring (rad/s): ~45 px lag at a fast 1000 px/s swipe. */
 const GLASS_OMEGA = 45;
 

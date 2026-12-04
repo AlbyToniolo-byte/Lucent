@@ -215,7 +215,7 @@ export function formatResetIn(iso: string | null, now = Date.now()): string {
   return `${Math.floor(hours / 24)}${t("fmt.unitDay")} ${hours % 24}h`;
 }
 
-/** Binary units: MB/s, KB/s (en) — Mo/s, Ko/s (fr). */
+/** Binary units: MB/s, KB/s (en); Mo/s, Ko/s (fr). */
 export function formatBytesPerSecond(bps: number): string {
   const fr = getLang() === "fr";
   const decimal = (n: number, digits: number) => (fr ? n.toFixed(digits).replace(".", ",") : n.toFixed(digits));

@@ -1,6 +1,6 @@
 // Localization runtime: French by default, English fully supported.
 //
-// * React code calls `useI18n()` — components re-render the moment the language setting changes.
+// * React code calls `useI18n()`: components re-render the moment the language setting changes.
 // * Non-React code (formatters, the AutomationEngine) calls `t()` / `getLang()`, which follow the
 //   active language set by the DataHub whenever settings arrive.
 

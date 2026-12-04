@@ -16,7 +16,7 @@ import type { Language, Settings, WindowAnimationStyle } from "../types/lucent";
 
 const STEPS = 4;
 const LANGUAGE_ORDER: Language[] = ["en", "fr", "es", "pt", "de", "nl", "it", "ru", "tr", "ar", "fa", "ja", "ko", "zh"];
-const MOTIONS: Exclude<WindowAnimationStyle, "none">[] = ["genie", "pop", "glide"];
+const MOTIONS: Exclude<WindowAnimationStyle, "none">[] = ["genie", "pop", "glide", "windows"];
 const HEADS: Array<[TranslationKey, TranslationKey]> = [
   ["setup.lang.title", "setup.lang.subtitle"],
   ["setup.style.title", "setup.style.subtitle"],
@@ -166,7 +166,7 @@ function StyleSlide({ s }: { s: Settings }) {
   const { t } = useI18n();
   return (
     <div role="radiogroup" aria-label={t("setup.style.title")} className="grid grid-cols-3 gap-2.5">
-      {APP_ICON_THEMES.map((id) => (
+      {APP_ICON_THEMES.filter((id) => id !== "black").map((id) => (
         <button
           key={id}
           role="radio"
@@ -249,7 +249,7 @@ export function MotionPresets({ s, withNone = false }: { s: Settings; withNone?:
     save((x) => ({ ...x, macosWindowAnimation: true, windowAnimationStyle: id }));
   };
   return (
-    <div role="radiogroup" aria-label={t("settings.windowAnimationStyle")} className={`grid gap-2.5 ${withNone ? "grid-cols-4" : "grid-cols-3"}`} style={{ opacity: s.macosWindowAnimation ? 1 : 0.55 }}>
+    <div role="radiogroup" aria-label={t("settings.windowAnimationStyle")} className={`grid gap-2.5 ${withNone ? "grid-cols-5" : "grid-cols-4"}`} style={{ opacity: s.macosWindowAnimation ? 1 : 0.55 }}>
       {ids.map((id) => {
         const active = s.macosWindowAnimation && s.windowAnimationStyle === id;
         return (

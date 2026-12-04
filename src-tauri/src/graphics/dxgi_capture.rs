@@ -4,7 +4,7 @@
 //!   texture), never the full desktop.
 //! * Zero per-frame heap allocations: one staging `ID3D11Texture2D` and one pixel buffer are
 //!   allocated up front and reused; they are only re-created when the dock rect changes size.
-//!   Rows are copied as-is (BGRA) — the WebGL shader swizzles, so there is no per-pixel CPU work.
+//!   Rows are copied as-is (BGRA): the WebGL shader swizzles, so there is no per-pixel CPU work.
 //! * Idle gating: frames whose `AccumulatedFrames` is zero, that only moved the cursor, or whose
 //!   dirty/move rects do not intersect the dock rect are released without any readback, so a
 //!   static desktop costs no GPU copies and no IPC.

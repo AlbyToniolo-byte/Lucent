@@ -1,10 +1,10 @@
 //! Display brightness (« Luminosité » tile).
 //!
-//! * Internal panels (laptops): WMI `root\WMI` — `WmiMonitorBrightness.CurrentBrightness` to read,
+//! * Internal panels (laptops): WMI `root\WMI`, `WmiMonitorBrightness.CurrentBrightness` to read,
 //!   `WmiMonitorBrightnessMethods.WmiSetBrightness(Timeout, Brightness)` to write; without WMI, the display
 //!   driver's `\\.\LCD` brightness IOCTLs; a write both refuse goes to the active power plan.
 //!   Fn keys / Windows' slider are pushed back by the sentinel (`GUID_VIDEO_CURRENT_MONITOR_BRIGHTNESS`).
-//! * External monitors: DDC/CI through dxva2 — `GetPhysicalMonitorsFromHMONITOR`, then
+//! * External monitors: DDC/CI through dxva2, `GetPhysicalMonitorsFromHMONITOR`, then
 //!   `GetMonitorBrightness` / `SetMonitorBrightness` (VCP 0x10) mapped onto 0–100 %.
 //!
 //! DDC/CI is a slow, lossy serial bus: monitors want ~50 ms between messages and drop the odd

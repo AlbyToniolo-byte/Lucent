@@ -189,7 +189,7 @@ pub struct Settings {
     pub dock_visible_on_desktop: bool,
     /// macOS genie on dock minimize / restore; off = Windows' own window animation.
     pub macos_window_animation: bool,
-    /// Motion used while `macos_window_animation` is on: "genie" | "pop" | "glide" | "none" (old "warp" = genie).
+    /// Motion used while `macos_window_animation` is on: "genie" | "pop" | "glide" | "windows" | "none" (old "warp" = genie).
     pub window_animation_style: String,
     /// Genie length preset: "fast" (190 ms) | "normal" (260 ms) | "smooth" (340 ms).
     pub window_animation_speed: String,
@@ -396,6 +396,10 @@ impl Settings {
         if settings.start_button_fit != "contain" {
             settings.start_button_fit = "cover".into();
         }
+        // Midnight Obsidian was removed (Lucent 2.0.5): its users get the matte Obsidian Black.
+        if settings.theme == "midnight" {
+            settings.theme = "obsidian".into();
+        }
         settings.schema = SCHEMA;
         (settings, migrated)
     }
@@ -545,9 +549,11 @@ mod tests {
         let (s, _) = Settings::parse(r#"{"schema":5,"glassFrostLevel":0.45}"#);
         assert_eq!(s.glass_frost_level, 0.45);
         // A current document keeps its level (clamped) and theme.
-        let (s, changed) = Settings::parse(r#"{"schema":8,"theme":"midnight","glassFrostLevel":3.0}"#);
+        let (s, changed) = Settings::parse(r#"{"schema":8,"theme":"white","glassFrostLevel":3.0}"#);
         assert!(!changed);
-        assert_eq!((s.theme.as_str(), s.glass_frost_level), ("midnight", 1.0));
+        assert_eq!((s.theme.as_str(), s.glass_frost_level), ("white", 1.0));
+        // The removed Midnight Obsidian theme loads as Obsidian Black.
+        assert_eq!(Settings::parse(r#"{"schema":8,"theme":"midnight"}"#).0.theme, "obsidian");
         assert!(!s.uses_glass_capture());
     }
 
