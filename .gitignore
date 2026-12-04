@@ -31,11 +31,7 @@ src-tauri/target/
 *.db-wal
 *.db-shm
 
-# Local only: AI prompts / agent notes, design drafts, build caches
-CLAUDE.md
-SPEC.md
-*PROMPT*.md
-.claude/
+# Local only: design drafts, build caches
 design/*.html
 design/*.png
 *.tsbuildinfo

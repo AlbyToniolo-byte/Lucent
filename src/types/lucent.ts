@@ -7,7 +7,7 @@ import type { LucideIcon } from "lucide-react";
 
 /** beige + obsidian … cerulean: matte bars in the app-icon tile colours, each with its own app icon. */
 export type ThemeId =
-  | "liquid-glass" | "matte-glass" | "midnight" | "white" | "beige" | "black"
+  | "liquid-glass" | "matte-glass" | "white" | "beige" | "black"
   | "obsidian" | "cobalt" | "purple" | "teal" | "frost" | "rose" | "orange" | "cerulean";
 /** Extra small · Small (`compact`, its historic id) · Medium · Large. */
 export type SizePreset = "xs" | "compact" | "medium" | "large";
@@ -15,7 +15,7 @@ export type DockPosition = "bottom" | "top" | "left" | "right";
 export type TaskbarMode = "native" | "auto_hide" | "completely_hidden";
 export type Language = "fr" | "en" | "es" | "ar" | "de" | "tr" | "ja" | "pt" | "it" | "ru" | "ko" | "zh" | "nl" | "fa";
 /** « Window Animation Style » (genie.rs `Style`): "none" = instant, no transition at all. */
-export type WindowAnimationStyle = "genie" | "pop" | "glide" | "none";
+export type WindowAnimationStyle = "genie" | "pop" | "glide" | "windows" | "none";
 /** Genie length preset: fast 190 ms, normal 260 ms, smooth 340 ms (other styles scale with it). */
 export type WindowAnimationSpeed = "fast" | "normal" | "smooth";
 export type GlassTint = "clear" | "azure" | "violet" | "mint" | "smoke" | "rose" | "amber" | "ocean";
@@ -532,7 +532,7 @@ export interface BrightnessDisplay {
 /** Integrated launcher result (Start Menu / Desktop / packaged Store apps / App Paths). */
 export interface AppHit {
   name: string;
-  /** .lnk / .url / .exe / `shell:AppsFolder\<AUMID>` — also the icon key. */
+  /** .lnk / .url / .exe / `shell:AppsFolder\<AUMID>`, also the icon key. */
   path: string;
   kind: "shortcut" | "packaged" | "app";
   folder: string | null;
@@ -758,6 +758,8 @@ export interface BtDevice {
   name: string;
   kind: "audio" | "mouse" | "keyboard" | "phone" | "controller" | "computer" | "other";
   connected: boolean;
+  /** false = seen nearby, not paired yet. */
+  paired: boolean;
 }
 
 export interface Desktops {

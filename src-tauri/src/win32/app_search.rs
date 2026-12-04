@@ -1,11 +1,11 @@
 //! Integrated app launcher index (replaces the Windows Search / Win+S overlay).
 //!
 //! Sources, scanned on demand and cached for `INDEX_TTL`:
-//! * Start Menu shortcuts — `%ProgramData%\…\Start Menu\Programs` and `%APPDATA%\…\Start Menu\Programs`
+//! * Start Menu shortcuts: `%ProgramData%\…\Start Menu\Programs` and `%APPDATA%\…\Start Menu\Programs`
 //!   (recursive; the sub-folder, e.g. "Riot Games", is kept as a secondary match field)
-//! * Desktop shortcuts — the user's (OneDrive-aware) and the public desktop (`.lnk` + `.url`)
+//! * Desktop shortcuts: the user's (OneDrive-aware) and the public desktop (`.lnk` + `.url`)
 //! * Everything else Start's « All apps » lists, from the shell's `AppsFolder`: packaged (MSIX / Store)
-//!   apps — Claude, Calculator, Photos… — and shell items with no `.lnk` such as Control Panel or the
+//!   apps (Claude, Calculator, Photos…) and shell items with no `.lnk` such as Control Panel or the
 //!   Windows Tools; they launch as `shell:AppsFolder\<id>`
 //! * Installed executables registered under `App Paths` (HKCU + HKLM)
 //!
@@ -54,7 +54,7 @@ pub enum AppKind {
 #[serde(rename_all = "camelCase")]
 pub struct AppHit {
     pub name: String,
-    /// Launch target (.lnk / .url / .exe / `shell:AppsFolder\<AUMID>`) — also the icon key.
+    /// Launch target (.lnk / .url / .exe / `shell:AppsFolder\<AUMID>`), also the icon key.
     pub path: String,
     pub kind: AppKind,
     /// Start Menu sub-folder ("Riot Games"), if any.

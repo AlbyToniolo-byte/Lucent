@@ -9,7 +9,7 @@
 //
 // The app runs against a throw-away profile (APPDATA / LOCALAPPDATA redirected to a temp
 // directory), so no real settings, secrets or layout are touched. The native taskbar IS modified
-// while the test runs — that is the point — and every phase asserts it is put back.
+// while the test runs (that is the point), and every phase asserts it is put back.
 
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, mkdirSync, rmSync } from "node:fs";
@@ -34,7 +34,7 @@ const notes = [];
 function check(name, ok, detail = "") {
   results.push({ name, ok: Boolean(ok), detail });
   const tag = ok ? styleText(["bold", "green"], "PASS") : styleText(["bold", "red"], "FAIL");
-  console.log(`${tag}  ${name}${detail ? styleText("dim", `  — ${detail}`) : ""}`);
+  console.log(`${tag}  ${name}${detail ? styleText("dim", `  : ${detail}`) : ""}`);
 }
 const note = (line) => {
   notes.push(line);
@@ -247,7 +247,7 @@ try {
   // A second instance exits immediately (single-instance mutex) and the checks would silently
   // run against whatever is already on the debugging port.
   if (/lucent.exe/i.test(execFileSync("tasklist", ["/FI", "IMAGENAME eq lucent.exe", "/NH"], { encoding: "utf8" }))) {
-    throw new Error("lucent.exe is already running — quit it before verifying");
+    throw new Error("lucent.exe is already running; quit it before verifying");
   }
 
   // ---------------------------------------------------------------- first launch
@@ -470,7 +470,7 @@ try {
   await keyOnInput("Escape");
   await sleep(200);
   check("search flyout: Escape dismisses", (await dock.eval(`!document.querySelector('[data-testid="search-results"]')`)) === true);
-  // Typed local paths open in Explorer (rows only — Enter would open a real Explorer window).
+  // Typed local paths open in Explorer (rows only: Enter would open a real Explorer window).
   await typeSearch("C:\\Win");
   const pathRows = await waitFor(() => dock.eval(`(() => { const r = [...document.querySelectorAll('[data-testid="search-path"]')].map((e) => e.innerText.replace(/\\s+/g, " ")); return r.length ? r : null; })()`), 4000);
   check("search: a typed local path lists matching folders (C:\\Win -> Windows)", pathRows && pathRows.some((r) => r.startsWith("Windows")), JSON.stringify(pathRows));

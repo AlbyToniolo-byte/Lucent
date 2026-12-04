@@ -543,7 +543,7 @@ fn hwnd_rect(hwnd: isize) -> Option<RECT> {
 }
 
 /// The dock's interactive rects in screen coordinates, and whether the dock asks to stay open
-/// (open flyout, menu, drag, focused text field — whole-window capture counts as a hold).
+/// (open flyout, menu, drag, focused text field; whole-window capture counts as a hold).
 fn dock_hit_state() -> (Vec<RECT>, bool) {
     hit_state_of("dock")
 }
@@ -879,7 +879,6 @@ static FG_WAKE: Lazy<(Mutex<bool>, Condvar)> = Lazy::new(|| (Mutex::new(false), 
 
 /// Called from the WinEvent hook: re-evaluate fullscreen immediately instead of on the next tick.
 pub fn notify_foreground_changed() {
-    super::win_key::foreground_changed();
     let (lock, cvar) = &*FG_WAKE;
     *lock.lock() = true;
     cvar.notify_one();
@@ -1256,6 +1255,7 @@ pub fn start_fullscreen_watch(app: AppHandle) {
             let mut dwell = EdgeDwell::default();
             let mut peek = false;
             let mut peek_away: Option<Instant> = None;
+            let mut dwm = super::compositor::RestartWatch::default();
             loop {
                 let auto_on = app.state::<AppState>().settings.read().auto_hide_dock;
                 let foreground_changed = wait_foreground_change(if auto_on { auto_poll.min(FULLSCREEN_POLL) } else { FULLSCREEN_POLL });
@@ -1271,6 +1271,10 @@ pub fn start_fullscreen_watch(app: AppHandle) {
 
                 if last_housekeeping.elapsed() >= HOUSEKEEPING_EVERY {
                     last_housekeeping = Instant::now();
+                    // A new dwm.exe forgot every window's transparency: the dock became a black band.
+                    if dwm.step(super::compositor::compositor_window()) {
+                        super::compositor::recover(&app);
+                    }
                     taskbar::enforce_hidden();
                     graphics::dxgi_capture::verify_affinity();
                     // Display configuration changes (resolution / DPI / monitor unplugged).

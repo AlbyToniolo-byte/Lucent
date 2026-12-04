@@ -495,7 +495,7 @@ pub async fn set_app_mute(pid: u32, muted: bool) -> Result<Vec<AppAudio>, String
 }
 
 // ---------------------------------------------------------------------------------------------
-// Notification-area (tray) icons — behind the dock's hidden-icons chevron
+// Notification-area (tray) icons, behind the dock's hidden-icons chevron
 // ---------------------------------------------------------------------------------------------
 
 #[tauri::command]
@@ -503,7 +503,7 @@ pub async fn get_tray_icons() -> Result<Vec<TrayIcon>, String> {
     blocking(|| Ok(tray_icons::list())).await
 }
 
-/// `action`: "open" | "settings" | "quit" — acts on the app itself; the Windows tray and its
+/// `action`: "open" | "settings" | "quit": acts on the app itself; the Windows tray and its
 /// overflow are never shown or clicked.
 #[tauri::command]
 pub async fn tray_icon_action(id: String, action: String) -> Result<tray_icons::Outcome, String> {
@@ -657,17 +657,6 @@ pub fn set_win_key_search(app: AppHandle, window: WebviewWindow, enabled: bool) 
     Ok(())
 }
 
-/// The main dock's Start menu while it owns the Windows key: `Some(open)`; `None` when it does not. With the
-/// menu open, the next lone Win press opens Windows Start instead (safety fallback, see `win_key`).
-#[tauri::command]
-pub fn set_win_menu_state(window: WebviewWindow, open: Option<bool>) -> Result<(), String> {
-    if window.label() != "dock" {
-        return Err("only the main dock owns the Windows key".into());
-    }
-    crate::win32::win_key::set_menu_state(open);
-    Ok(())
-}
-
 #[tauri::command]
 pub fn cycle_keyboard_layout() -> Result<(), String> {
     telemetry::cycle_keyboard_layout()
@@ -797,7 +786,7 @@ pub async fn delete_local_event(app: AppHandle, uid: String) -> Result<(), Strin
 // ---------------------------------------------------------------------------------------------
 
 /// Widgets introduced after a layout was first saved, added once (removing them afterwards sticks).
-/// (kv flag, widget, span, insert before the first of these widgets present — else at the end)
+/// (kv flag, widget, span, insert before the first of these widgets present, else at the end)
 const LAYOUT_MIGRATIONS: &[(&str, &str, &str, &[&str])] = &[
     ("layout_migration_volume", "volume", "1x1", &["clock"]),
     ("layout_migration_hidden_tray", "hidden-tray", "auto", &["clock"]),
@@ -1189,6 +1178,18 @@ pub async fn wifi_disconnect() -> Result<(), String> {
 #[tauri::command]
 pub async fn bluetooth_devices() -> Result<Vec<crate::win32::bluetooth::BtDevice>, String> {
     blocking(crate::win32::bluetooth::devices).await
+}
+
+/// Unpaired Bluetooth devices seen nearby during a short scan (about 6 s).
+#[tauri::command]
+pub async fn bluetooth_nearby() -> Result<Vec<crate::win32::bluetooth::BtDevice>, String> {
+    blocking(crate::win32::bluetooth::nearby).await
+}
+
+/// Pairs a nearby Bluetooth device (Quick Toggles / Start menu list).
+#[tauri::command]
+pub async fn bluetooth_pair(id: String) -> Result<(), String> {
+    blocking(move || crate::win32::bluetooth::pair(&id)).await
 }
 
 #[tauri::command]

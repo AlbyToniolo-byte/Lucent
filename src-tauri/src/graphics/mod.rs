@@ -1,6 +1,6 @@
 //! Liquid-glass backdrop source and the `glass://capture` response.
 //!
-//! * `dxgi_capture` — desktop duplication of whatever is behind the dock (and the Settings window).
+//! * `dxgi_capture`: desktop duplication of whatever is behind the dock (and the Settings window).
 //!
 //! The dock source only runs while the theme is liquid glass; the Settings one while it is open.
 

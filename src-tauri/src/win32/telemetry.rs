@@ -66,7 +66,7 @@ pub struct TelemetrySample {
     pub disk_total_gb: f64,
     pub keyboard_layout: String,
     pub radios: RadioStatus,
-    /// "ethernet" | "wifi" | "disconnected" — the interface carrying the default route.
+    /// "ethernet" | "wifi" | "disconnected", the interface carrying the default route.
     pub network_type: &'static str,
     /// Friendly adapter name ("Ethernet", "Wi-Fi 2"…) when connected.
     pub network_adapter: Option<String>,

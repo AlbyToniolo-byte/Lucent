@@ -5,7 +5,7 @@
 //! and executes transport commands sent over a channel.
 //!
 //! Session choice: Windows' "current" session is frequently a background browser tab, so Liner
-//! (tryliner.fun) wins whenever it has a session — playing first, then paused — before any other
+//! (tryliner.fun) wins whenever it has a session (playing first, then paused) before any other
 //! player is considered (see `session_rank`).
 //!
 //! Liner is Electron/Chromium, which needs three kinds of resilience (see `win32/liner.rs`):

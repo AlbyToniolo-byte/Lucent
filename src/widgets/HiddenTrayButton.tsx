@@ -1,6 +1,6 @@
 // « Afficher les icônes cachées »: one rounded glass tile with a chevron (^ docked at the bottom, v at
 // the top), directly left of the clock tile. No tray icon lives in the bar itself; the chevron opens
-// a dark frosted card floating 10px above it with every notification-area app — lucent included —
+// a dark frosted card floating 10px above it with every notification-area app, lucent included,
 // in a 5-column grid of crisp icons (name tooltip on hover).
 //
 // Left click opens / restores the app. Right click opens lucent's own glass menu (app icon + name,
@@ -293,7 +293,7 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
                     run(icon, "open");
                   }}
                   onContextMenu={(e) => {
-                    // lucent's own menu for the app — never the Windows tray.
+                    // lucent's own menu for the app, never the Windows tray.
                     e.preventDefault();
                     e.stopPropagation();
                     // The card stays open under the menu: quitting several apps in a row.

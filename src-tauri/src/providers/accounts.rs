@@ -4,11 +4,11 @@
 //! CLI login (`claude auth login`, `codex login`, `gemini`) in a console; the browser flow writes
 //! the CLI's credential file, which lucent watches and then reads:
 //!
-//! * Claude Code — `%USERPROFILE%\.claude\.credentials.json` (`claudeAiOauth.accessToken`). When the
+//! * Claude Code: `%USERPROFILE%\.claude\.credentials.json` (`claudeAiOauth.accessToken`). When the
 //!   access token is expired it is refreshed with the stored `refreshToken` exactly as Claude Code
 //!   does, and the rotated tokens are written back atomically so Claude Code keeps working.
-//! * Codex CLI — `%USERPROFILE%\.codex\auth.json` (`tokens.access_token`).
-//! * Gemini CLI — `%USERPROFILE%\.gemini\oauth_creds.json` (`access_token`).
+//! * Codex CLI: `%USERPROFILE%\.codex\auth.json` (`tokens.access_token`).
+//! * Gemini CLI: `%USERPROFILE%\.gemini\oauth_creds.json` (`access_token`).
 //!
 //! Tokens stay in their files (owned by the CLIs) and in this process; only metrics leave it.
 
@@ -102,11 +102,11 @@ pub fn apply_claude_refresh(creds: &mut Value, response: &Value, now_ms: i64) ->
 async fn refresh_claude(path: &PathBuf, client: &reqwest::Client) -> Result<String, String> {
     let _guard = REFRESH_LOCK.lock().await;
     // Re-read under the lock: Claude Code (or a previous call) may have refreshed meanwhile.
-    let mut creds = read_json(path).ok_or("Claude Code credentials are missing — sign in again")?;
+    let mut creds = read_json(path).ok_or("Claude Code credentials are missing. Sign in again")?;
     if let Some(token) = claude_valid_token(&creds, Utc::now().timestamp_millis()) {
         return Ok(token);
     }
-    let refresh = str_at(&creds, "/claudeAiOauth/refreshToken").ok_or("Claude Code session expired — use « Se connecter avec Claude »")?;
+    let refresh = str_at(&creds, "/claudeAiOauth/refreshToken").ok_or("Claude Code session expired. Use « Se connecter avec Claude »")?;
     let scopes = creds
         .pointer("/claudeAiOauth/scopes")
         .and_then(|s| s.as_array())
@@ -121,7 +121,7 @@ async fn refresh_claude(path: &PathBuf, client: &reqwest::Client) -> Result<Stri
     let status = resp.status();
     let body: Value = resp.json().await.map_err(|e| format!("invalid token response: {e}"))?;
     if !status.is_success() {
-        return Err(format!("Claude token refresh failed (HTTP {}) — use « Se connecter avec Claude »", status.as_u16()));
+        return Err(format!("Claude token refresh failed (HTTP {}). Use « Se connecter avec Claude »", status.as_u16()));
     }
     let token = apply_claude_refresh(&mut creds, &body, Utc::now().timestamp_millis())?;
     write_atomic(path, &creds)?;
