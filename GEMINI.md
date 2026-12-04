@@ -1,6 +1,6 @@
-# GEMINI.md — WinGlass project instructions and invariants
+# GEMINI.md — Lucent project instructions and invariants
 
-You are the software engineering agent on **WinGlass** (formerly *winglass*), a native macOS / iOS 26 Liquid Glass style system dock for Windows 11 built with **Tauri v2, Rust, React 19, TypeScript and WebGL2**.
+You are the software engineering agent on **Lucent** (formerly *WinGloss*, and before that *WinGlass*), a native macOS / iOS 26 Liquid Glass style system dock for Windows 11 built with **Tauri v2, Rust, React 19, TypeScript and WebGL2**.
 
 ---
 
@@ -12,11 +12,11 @@ The project lives only on the local disk (not in OneDrive):
 - **Obsidian vault:** `C:\Users\ayoub\OBSIDIAN\OBSIDIAN BIG COFFRE\COFFRE`
 - **Obsidian knowledge base:** `C:\Users\ayoub\OBSIDIAN\OBSIDIAN BIG COFFRE\COFFRE\App Development\01 - Learning\WinGlass`
 - **Obsidian templates:** `C:\Users\ayoub\OBSIDIAN\OBSIDIAN BIG COFFRE\COFFRE\App Development\05 - Projects\_Templates`
-- **Rust build cache (`.cargo/config.toml`):** `C:/BuildCache/winglass`
-- **Compiled release binary:** `C:\BuildCache\winglass\release\winglass.exe`
-- **Distributable NSIS installer:** `C:\BuildCache\winglass\release\bundle\nsis\`
+- **Rust build cache (`.cargo/config.toml`):** `C:/BuildCache/lucent`
+- **Compiled release binary:** `C:\BuildCache\lucent\release\lucent.exe`
+- **Distributable NSIS installer:** `C:\BuildCache\lucent\release\bundle\nsis\`
 
-> **Identity rule:** the display name is **WinGlass**, while the technical name of the binary / crate and of the user folder (`%APPDATA%\winglass`) stays `winglass` unless explicitly asked. Never hardcode old paths (`OneDrive`, `C:\Projects\winglass`, `OBSIDIAN WEBSITE`, `SITE WEB`).
+> **Identity rule:** the display name is **Lucent**, while the technical name of the binary / crate and of the user folder (`%APPDATA%\lucent`) stays `lucent` unless explicitly asked. `%APPDATA%\wingloss` (else `%APPDATA%\winglass`) is only read once, as the migration source (`storage::db::migrate_legacy_data`). The project folder (`05 - Projects\WinGlass`) and the Obsidian notes keep their old name. Never hardcode old paths (`OneDrive`, `C:\Projects\winglass`, `OBSIDIAN WEBSITE`, `SITE WEB`).
 
 ---
 
@@ -60,12 +60,12 @@ Always run commands from `C:\Users\ayoub\OBSIDIAN\OBSIDIAN BIG COFFRE\COFFRE\App
 # 1. TypeScript check & frontend build
 npm run build
 
-# 2. Rust release build (to C:/BuildCache/winglass/release)
+# 2. Rust release build (to C:/BuildCache/lucent/release)
 cargo build --release
 
 # 3. Automated tests & E2E check
 cargo test
-node scripts/verify-e2e.mjs "C:/BuildCache/winglass/release"
+node scripts/verify-e2e.mjs "C:/BuildCache/lucent/release"
 
 # 4. Final NSIS installer
 npm run tauri build
