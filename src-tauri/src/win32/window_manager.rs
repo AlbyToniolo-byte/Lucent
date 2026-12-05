@@ -14,7 +14,7 @@ use once_cell::sync::Lazy;
 use parking_lot::{Condvar, Mutex};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
-use windows::Win32::Foundation::{COLORREF, HWND, POINT, RECT};
+use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
     ClientToScreen, CreateRectRgn, DeleteObject, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MONITORINFO, MONITORINFOEXW,
     MonitorFromPoint, MonitorFromWindow, SetWindowRgn,
@@ -23,11 +23,12 @@ use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::Shell::{
     QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
 };
+use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON, VK_XBUTTON1, VK_XBUTTON2};
 use windows::Win32::UI::WindowsAndMessaging::{
     GetClassNameW, GetClientRect, GetCursorPos, SetCursorPos, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, IsWindow,
     GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, HWND_TOPMOST, IsZoomed, LWA_ALPHA, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE,
-    SWP_FRAMECHANGED, SWP_NOSIZE, SWP_NOZORDER, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_CAPTION, WS_SYSMENU, WS_THICKFRAME, WS_EX_APPWINDOW, WS_EX_LAYERED,
+    SWP_FRAMECHANGED, SWP_NOSIZE, WM_NCACTIVATE, WM_NCPAINT, SWP_NOZORDER, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_CAPTION, WS_SYSMENU, WS_THICKFRAME, WS_EX_APPWINDOW, WS_EX_LAYERED,
     WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
 };
 
@@ -864,6 +865,23 @@ pub fn prepare_overlay(window: &WebviewWindow) {
             let _ = SetWindowPos(hwnd, None, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         }
         set_click_through(hwnd, true);
+        // A subclass must be installed from the thread that owns the window (the main thread).
+        let raw = hwnd.0 as isize;
+        let _ = window.run_on_main_thread(move || unsafe {
+            let _ = SetWindowSubclass(HWND(raw as *mut core::ffi::c_void), Some(no_frame_paint), 1, 0);
+        });
+    }
+}
+
+/// Overlays never draw a non-client area. Even without WS_CAPTION, activating the screen-wide layered dock
+/// (a dock click, the lone Win key) made DefWindowProc paint a classic light-blue frame strip across its top
+/// edge until the webview repainted. lParam -1 on WM_NCACTIVATE tells it not to repaint the frame; tao still
+/// sees the message (it only reads wParam for focus).
+unsafe extern "system" fn no_frame_paint(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, _: usize) -> LRESULT {
+    match msg {
+        WM_NCACTIVATE => unsafe { DefSubclassProc(hwnd, msg, wp, LPARAM(-1)) },
+        WM_NCPAINT => LRESULT(0),
+        _ => unsafe { DefSubclassProc(hwnd, msg, wp, lp) },
     }
 }
 
