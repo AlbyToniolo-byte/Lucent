@@ -122,6 +122,9 @@ export const ipc = {
   unpinApp: (target: string) => invoke<void>("unpin_app", { target }),
   /** Saves the dock order of the pins (their targets, first to last). */
   reorderPins: (targets: string[]) => invoke<void>("reorder_pins", { targets }),
+  pinPaths: (paths: string[]) => invoke<number>("pin_paths", { paths }),
+  pickProgram: () => invoke<string | null>("pick_program"),
+  shelfDrag: (path: string) => invoke<void>("shelf_drag", { path }),
   openTarget: (target: string) => invoke<void>("open_target", { target }),
   searchInstalledApps: (query: string) => invoke<AppHit[]>("search_installed_apps", { query }),
 
