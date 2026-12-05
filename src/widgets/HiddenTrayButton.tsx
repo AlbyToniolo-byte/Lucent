@@ -319,8 +319,8 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
         </div>
         {usb.drives && usb.drives.length > 0 && (
           <div data-testid="tray-usb" className="mt-3">
-            <div className="mb-1.5 text-[11px] font-semibold" style={{ color: "rgba(255, 255, 255, 0.6)" }}>{t("widget.usb.name")}</div>
-            {usb.error && <div className="mb-1.5 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{usb.error}</div>}
+            <div className="mb-1.5 text-[12px] font-semibold" style={{ color: "rgba(255, 255, 255, 0.6)" }}>{t("widget.usb.name")}</div>
+            {usb.error && <div className="mb-1.5 text-[12px]" style={{ color: "var(--lb-red)" }}>{usb.error}</div>}
             <UsbDriveRows drives={usb.drives} busy={usb.busy} onEject={usb.eject} />
           </div>
         )}

@@ -291,8 +291,8 @@ function MonitorBlock(props: { icon: LucideIcon; color: string; title: string; v
     <section className={`min-w-0 rounded-[8px] p-2.5 ${wide ? "col-span-2" : ""}`} style={{ background: "var(--lb-card)" }}>
       <header className="mb-1.5 flex items-center gap-1.5">
         <Icon size={13} strokeWidth={2.4} style={{ color }} className="shrink-0" />
-        <span className="truncate text-[11.5px] font-semibold">{title}</span>
-        <span className="ms-auto shrink-0 text-[11.5px] font-semibold tabular-nums">{value}</span>
+        <span className="truncate text-[12px] font-semibold">{title}</span>
+        <span className="ms-auto shrink-0 text-[12px] font-semibold tabular-nums">{value}</span>
       </header>
       {children}
     </section>
@@ -320,7 +320,7 @@ function ClearRamButton() {
       data-testid="clear-ram"
       disabled={state === "busy"}
       onClick={run}
-      className="ms-auto shrink-0 rounded-[6px] px-2 py-0.5 text-[10.5px] font-semibold disabled:opacity-60"
+      className="ms-auto shrink-0 rounded-[6px] px-2 py-0.5 text-[12.5px] font-semibold disabled:opacity-60"
       style={{ background: "var(--lb-track)", color: "var(--lb-text)" }}
       aria-live="polite"
     >
@@ -342,7 +342,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
     <div data-testid="system-monitor">
       <div className="mb-2 flex items-baseline justify-between">
         <span className="font-semibold">{t("monitor.title")}</span>
-        <span className="text-[11px] lb-faint">{t("monitor.lastMinute")}</span>
+        <span className="text-[12px] lb-faint">{t("monitor.lastMinute")}</span>
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         <MonitorBlock icon={Cpu} color="var(--lb-accent)" title={t("metric.cpu")} value={formatPercent(last.cpuPercent)}>
@@ -357,7 +357,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
         </MonitorBlock>
         <MonitorBlock icon={MemoryStick} color="var(--lb-purple)" title={t("metric.ram")} value={`${formatGb(last.ramUsedGb)} / ${formatGb(last.ramTotalGb)}`}>
           <Sparkline values={series((s) => s.ramUsedGb)} width={CHART_W} height={34} color="var(--lb-purple)" max={last.ramTotalGb} />
-          <div className="mt-1.5 flex items-center gap-2 text-[10.5px] tabular-nums lb-faint">
+          <div className="mt-1.5 flex items-center gap-2 text-[12px] tabular-nums lb-faint">
             <span>{formatPercent(last.ramPercent)}</span>
             <ClearRamButton />
           </div>
@@ -368,7 +368,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
             {last.vramUsedGb !== null && last.vramTotalGb !== null && (
               <div className="mt-1.5">
                 <ProgressBar value={(last.vramUsedGb / last.vramTotalGb) * 100} color="var(--lb-green)" height={4} />
-                <div className="mt-1 text-[10.5px] tabular-nums lb-faint">{t("monitor.vram", { used: formatGb(last.vramUsedGb), total: formatGb(last.vramTotalGb) })}</div>
+                <div className="mt-1 text-[12px] tabular-nums lb-faint">{t("monitor.vram", { used: formatGb(last.vramUsedGb), total: formatGb(last.vramTotalGb) })}</div>
               </div>
             )}
           </MonitorBlock>
@@ -383,7 +383,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
           <div className="mt-1">
             <Sparkline values={series((s) => s.netUpBps)} width={CHART_W} height={14} color="var(--lb-accent)" />
           </div>
-          <div className="mt-1.5 flex items-center gap-2 text-[10.5px] tabular-nums">
+          <div className="mt-1.5 flex items-center gap-2 text-[12px] tabular-nums">
             <span className="flex items-center gap-0.5" style={{ color: "var(--lb-green)" }}><ArrowDown size={10} strokeWidth={2.6} />{formatBytesPerSecond(last.netDownBps)}</span>
             <span className="flex items-center gap-0.5" style={{ color: "var(--lb-accent)" }}><ArrowUp size={10} strokeWidth={2.6} />{formatBytesPerSecond(last.netUpBps)}</span>
           </div>
@@ -392,7 +392,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
           {details ? (
             <ul className="flex flex-col gap-1">
               {details.topMemory.map((p) => (
-                <li key={p.name} className="flex items-center gap-2 text-[11.5px]">
+                <li key={p.name} className="flex items-center gap-2 text-[12px]">
                   <span className="w-[120px] shrink-0 truncate" title={p.processes > 1 ? `${p.name} (${p.processes})` : p.name}>{p.name}</span>
                   <span className="h-[4px] min-w-0 flex-1 overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
                     <span className="block h-full rounded-full" style={{ width: `${(p.bytes / topMax) * 100}%`, background: "var(--lb-purple)" }} />
@@ -402,7 +402,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
               ))}
             </ul>
           ) : (
-            <div className="text-[11px] lb-faint">{t("common.loading")}</div>
+            <div className="text-[12px] lb-faint">{t("common.loading")}</div>
           )}
         </MonitorBlock>
         <MonitorBlock icon={HardDrive} color="var(--lb-accent)" title={t("monitor.disks")} value="" wide>
@@ -410,7 +410,7 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
             {(details?.drives ?? [{ root: "", freeGb: last.diskFreeGb, totalGb: last.diskTotalGb }]).map((d) => {
               const used = d.totalGb > 0 ? 100 - (d.freeGb / d.totalGb) * 100 : 0;
               return (
-                <li key={d.root || "system"} className="flex items-center gap-2 text-[11.5px]">
+                <li key={d.root || "system"} className="flex items-center gap-2 text-[12px]">
                   <span className="w-[22px] shrink-0 font-semibold">{d.root}</span>
                   <span className="min-w-0 flex-1">
                     <ProgressBar value={used} color={used > 90 ? "var(--lb-red)" : "var(--lb-accent)"} height={4} />

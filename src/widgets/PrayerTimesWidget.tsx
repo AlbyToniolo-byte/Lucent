@@ -47,7 +47,7 @@ export function PrayerAlertControls({ prefs }: { prefs: PrayerSettings }) {
               key={m}
               role="radio"
               aria-checked={prefs.reminderMinutes === m}
-              className="lb-focus rounded-full border-none px-2 py-0.5 text-[11.5px]"
+              className="lb-focus rounded-full border-none px-2 py-0.5 text-[12px]"
               style={pill(prefs.reminderMinutes === m)}
               onClick={() => setPrayer({ reminderMinutes: m })}
             >
@@ -147,9 +147,9 @@ export function PrayerPlacePicker({ prefs, onDone }: { prefs: PrayerSettings; on
           className="min-w-0 flex-1 border-none bg-transparent text-[12.5px] outline-none"
           style={{ color: "var(--lb-text)" }}
         />
-        {busy && <span className="text-[11px] lb-faint">…</span>}
+        {busy && <span className="text-[12px] lb-faint">…</span>}
       </label>
-      {error && <div className="px-1 text-[11.5px]" style={{ color: "var(--lb-amber)" }}>{error}</div>}
+      {error && <div className="px-1 text-[12px]" style={{ color: "var(--lb-amber)" }}>{error}</div>}
       {source === "city" && (
         <label className="flex items-center gap-2 px-1 text-[12px]">
           <span className="min-w-0 flex-1 truncate lb-muted">{t("prayer.method")}</span>
@@ -181,7 +181,7 @@ export function PrayerPlacePicker({ prefs, onDone }: { prefs: PrayerSettings; on
               <MapPin size={13} strokeWidth={2.4} className="shrink-0 lb-muted" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12.5px] font-semibold">{r.title}</span>
-                {r.sub && <span className="block truncate text-[11px] lb-muted">{r.sub}</span>}
+                {r.sub && <span className="block truncate text-[12px] lb-muted">{r.sub}</span>}
               </span>
             </button>
           ))}
@@ -208,7 +208,7 @@ function PrayerRow({ slot, next, prefs, now }: { slot: PrayerSlot; next: boolean
       <span className="min-w-0 flex-1 truncate text-[12.5px]" style={{ fontWeight: next ? 700 : 500 }}>
         {name}
       </span>
-      {slot.iqama && <span className="shrink-0 text-[11px] tabular-nums lb-muted">{t("prayer.iqama", { time: formatTime(slot.iqama) })}</span>}
+      {slot.iqama && <span className="shrink-0 text-[12px] tabular-nums lb-muted">{t("prayer.iqama", { time: formatTime(slot.iqama) })}</span>}
       <span className="min-w-[46px] shrink-0 whitespace-nowrap text-end text-[13px] font-semibold tabular-nums">{formatTime(slot.at)}</span>
       <button
         className="lb-icon-btn h-7 w-7 shrink-0"
@@ -303,13 +303,13 @@ export function PrayerTimesWidget({ span }: WidgetProps) {
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[14px] font-bold">{place}</div>
-                <div className="truncate text-[11.5px] lb-muted">{hijri(new Date(now), locale)}</div>
-                <div className="truncate text-[11.5px] lb-muted first-letter:uppercase">
+                <div className="truncate text-[12px] lb-muted">{hijri(new Date(now), locale)}</div>
+                <div className="truncate text-[12px] lb-muted first-letter:uppercase">
                   {formatFullDate(new Date(now))}
                   {view.data.offline ? ` · ${t("prayer.offline")}` : ""}
                 </div>
               </div>
-              <button className="lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold" style={{ background: "var(--lb-card)", color: "var(--lb-accent)" }} onClick={() => setPicking((p) => !p)}>
+              <button className="lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[12.5px] font-semibold" style={{ background: "var(--lb-card)", color: "var(--lb-accent)" }} onClick={() => setPicking((p) => !p)}>
                 {picking ? t("common.done") : t("weather.change")}
               </button>
               <button className="lb-icon-btn h-7 w-7 shrink-0" aria-label={t("common.close")} onClick={() => setOpen(false)}>
@@ -325,7 +325,7 @@ export function PrayerTimesWidget({ span }: WidgetProps) {
                   <div className="flex items-center gap-3 rounded-lg px-3 py-2.5" style={{ background: `linear-gradient(120deg in oklch, ${tint}, var(--lb-card))` }}>
                     <MoonStar size={26} strokeWidth={2} style={{ color: "oklch(86% 0.1 85)" }} />
                     <div className="min-w-0 flex-1 leading-tight">
-                      <div className="text-[11px] font-semibold uppercase tracking-wide lb-muted">{t("prayer.next")}</div>
+                      <div className="text-[12px] font-medium lb-muted">{t("prayer.next")}</div>
                       <div className="truncate text-[17px] font-bold">
                         {nextName} · <span className="tabular-nums">{formatTime(next.at)}</span>
                       </div>

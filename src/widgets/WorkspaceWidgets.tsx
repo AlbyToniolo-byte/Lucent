@@ -86,7 +86,7 @@ export function DesktopsWidget({ span, preview }: WidgetProps) {
       </WidgetCard>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={260} testId="desktops-flyout">
         <div className="mb-1 font-semibold">{t("desktops.title")}</div>
-        {error && <div className="mb-1 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
+        {error && <div className="mb-1 text-[12px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
         <div className="lb-thin-scroll -mx-1 max-h-[300px] overflow-y-auto px-1" role="list">
           {Array.from({ length: count }, (_, i) => (
             <button
@@ -100,7 +100,7 @@ export function DesktopsWidget({ span, preview }: WidgetProps) {
                 if (i !== current) go({ index: i });
               }}
             >
-              <span className="w-4 shrink-0 text-center text-[11px] tabular-nums lb-muted">{i + 1}</span>
+              <span className="w-4 shrink-0 text-center text-[12px] tabular-nums lb-muted">{i + 1}</span>
               <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium">{nameOf(i)}</span>
               {i === current && <Check size={14} strokeWidth={2.6} className="shrink-0" style={{ color: "var(--lb-accent)" }} />}
             </button>
@@ -117,7 +117,7 @@ export function DesktopsWidget({ span, preview }: WidgetProps) {
           <Plus size={15} strokeWidth={2.2} className="shrink-0 lb-muted" />
           <span className="text-[12.5px] font-medium">{t("desktops.new")}</span>
         </button>
-        <div className="mt-1.5 px-1.5 text-[10.5px] leading-snug lb-faint">{t("desktops.hint")}</div>
+        <div className="mt-1.5 px-1.5 text-[12px] leading-snug lb-faint">{t("desktops.hint")}</div>
       </Popover>
     </>
   );
@@ -212,7 +212,7 @@ export function ShelfWidget({ span, preview }: WidgetProps) {
           <span className="flex-1 font-semibold">{t("widget.shelf.name")}</span>
           {items.length > 0 && (
             <>
-              <button className="lb-icon-btn lb-focus h-7 px-2 text-[11px] font-semibold" style={{ borderRadius: 8 }} onClick={() => run(ipc.shelfCopy(null), t("shelf.copied"))}>
+              <button className="lb-icon-btn lb-focus h-7 px-2 text-[12.5px] font-semibold" style={{ borderRadius: 8 }} onClick={() => run(ipc.shelfCopy(null), t("shelf.copied"))}>
                 {t("shelf.copyAll")}
               </button>
               <button className="lb-icon-btn lb-focus h-7 w-7" style={{ borderRadius: 8 }} aria-label={t("shelf.clear")} title={t("shelf.clear")} onClick={() => run(ipc.shelfRemove(null))}>
@@ -222,7 +222,7 @@ export function ShelfWidget({ span, preview }: WidgetProps) {
           )}
         </div>
         {note && (
-          <div className="mb-1 text-[11.5px]" style={{ color: note.error ? "var(--lb-red)" : "var(--lb-muted)" }}>
+          <div className="mb-1 text-[12px]" style={{ color: note.error ? "var(--lb-red)" : "var(--lb-muted)" }}>
             {note.text}
           </div>
         )}
@@ -250,7 +250,7 @@ export function ShelfWidget({ span, preview }: WidgetProps) {
             })}
           </div>
         )}
-        <div className="mt-1.5 px-1.5 text-[10.5px] leading-snug lb-faint">{t("shelf.hint")}</div>
+        <div className="mt-1.5 px-1.5 text-[12px] leading-snug lb-faint">{t("shelf.hint")}</div>
       </Popover>
     </>
   );

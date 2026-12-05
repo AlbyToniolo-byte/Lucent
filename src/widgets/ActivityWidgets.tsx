@@ -158,7 +158,7 @@ export function RecentFilesWidget({ span, preview }: WidgetProps) {
       </WidgetCard>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={360} testId="recent-flyout">
         <div className="mb-1 font-semibold">{t("widget.recent.name")}</div>
-        {error && <div className="mb-1 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
+        {error && <div className="mb-1 text-[12px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
         {items.length === 0 ? (
           <div className="px-1.5 py-6 text-center text-[12px] lb-muted">{live ? t("recent.empty") : t("common.loading")}</div>
         ) : (
@@ -176,15 +176,15 @@ export function RecentFilesWidget({ span, preview }: WidgetProps) {
                   <Icon size={16} strokeWidth={2.2} className="shrink-0" style={{ color: item.isDir ? "var(--lb-amber)" : "var(--lb-accent)" }} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[12.5px] font-semibold">{item.name}</span>
-                    <span className="block truncate text-[10.5px] lb-faint">{folderOf(item.path)}</span>
+                    <span className="block truncate text-[12px] lb-faint">{folderOf(item.path)}</span>
                   </span>
-                  <span className="shrink-0 text-[10.5px] tabular-nums lb-muted">{openedWhen(item.openedAt)}</span>
+                  <span className="shrink-0 text-[12px] tabular-nums lb-muted">{openedWhen(item.openedAt)}</span>
                 </button>
               );
             })}
           </div>
         )}
-        <div className="mt-1.5 px-1.5 text-[10.5px] leading-snug lb-faint">{t("recent.hint")}</div>
+        <div className="mt-1.5 px-1.5 text-[12px] leading-snug lb-faint">{t("recent.hint")}</div>
       </Popover>
     </>
   );

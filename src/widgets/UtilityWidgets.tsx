@@ -228,7 +228,7 @@ export function TodosWidget({ span, instance, preview }: WidgetProps) {
             <Plus size={14} />
           </button>
         </form>
-        {error && <div className="mb-1 text-[11px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
+        {error && <div className="mb-1 text-[12px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
         <div className="lb-thin-scroll flex max-h-[280px] flex-col gap-0.5 overflow-y-auto">
           {todos.length === 0 && <div className="py-2 lb-muted">{t("todos.empty")}</div>}
           {todos.map((todo) => (

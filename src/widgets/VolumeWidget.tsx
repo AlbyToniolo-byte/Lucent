@@ -387,7 +387,7 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
             <span className="w-10 shrink-0 text-end font-semibold tabular-nums">{state.muted ? "0%" : `${shown}%`}</span>
           </div>
           <div className="flex flex-col gap-1">
-            <div className="lb-faint uppercase tracking-wide" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>
+            <div className="text-[12px] font-medium lb-faint">
               {t("volume.output")}
             </div>
             <div data-testid="volume-devices" className="flex flex-col gap-0.5">
@@ -408,7 +408,7 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
             </div>
           </div>
           <div data-testid="volume-apps" className="flex flex-col gap-0.5">
-            <div className="lb-faint uppercase tracking-wide" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>
+            <div className="text-[12px] font-medium lb-faint">
               {t("volume.apps")}
             </div>
             {apps.length === 0 && (

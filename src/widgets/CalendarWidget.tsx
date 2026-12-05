@@ -123,7 +123,7 @@ function QuickAdd({ day, now }: { day: Date; now: Date }) {
           value={time}
           onChange={(e) => setTime(e.target.value)}
           aria-label={t("calendar.eventTime")}
-          className="lb-focus shrink-0 rounded-full border-none px-2 py-1 text-[11.5px] font-semibold tabular-nums outline-none"
+          className="lb-focus shrink-0 rounded-full border-none px-2 py-1 text-[12.5px] font-semibold tabular-nums outline-none"
           style={{ background: "var(--lb-card-hover)", color: "var(--lb-text)", colorScheme: "dark" }}
         />
         <input
@@ -146,7 +146,7 @@ function QuickAdd({ day, now }: { day: Date; now: Date }) {
           <Plus size={15} strokeWidth={2.8} />
         </button>
       </form>
-      {error && <div className="px-2 text-[11px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
+      {error && <div className="px-2 text-[12px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
     </div>
   );
 }
@@ -203,11 +203,11 @@ function MonthCalendar(props: { events: CalendarEvent[]; configured: boolean; no
           <div className="min-w-0 flex-1 truncate text-[14px] font-bold capitalize" aria-live="polite">
             {formatMonthYear(month)}
           </div>
-          <span className="flex shrink-0 items-center gap-1 text-[10.5px] lb-muted">
+          <span className="flex shrink-0 items-center gap-1 text-[12px] lb-muted">
             <span className="h-[6px] w-[6px] rounded-full" style={{ background: EVENT_BLUE }} />
             {t("calendar.legendEvents")}
           </span>
-          <span className="flex shrink-0 items-center gap-1 text-[10.5px] lb-muted">
+          <span className="flex shrink-0 items-center gap-1 text-[12px] lb-muted">
             <span className="h-[6px] w-[6px] rounded-full" style={{ background: ALL_DAY_PURPLE }} />
             {t("calendar.allDay")}
           </span>
@@ -249,7 +249,7 @@ function MonthCalendar(props: { events: CalendarEvent[]; configured: boolean; no
                     }}
                   >
                     <span
-                      className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-[3px] text-[11px]"
+                      className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-[3px] text-[12px]"
                       style={{
                         background: isSelected ? "#2563EB" : "transparent",
                         color: isSelected ? "#fff" : isToday ? EVENT_BLUE : undefined,
@@ -282,7 +282,7 @@ function MonthCalendar(props: { events: CalendarEvent[]; configured: boolean; no
         <div className="relative flex items-center gap-1">
           {calendars.length > 0 && (
             <button
-              className="lb-focus flex items-center gap-1 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold"
+              className="lb-focus flex items-center gap-1 rounded-full border-none px-2.5 py-1 text-[12.5px] font-semibold"
               style={{ background: "var(--lb-card)", color: "var(--lb-text)" }}
               aria-expanded={filterOpen}
               onClick={() => setFilterOpen((o) => !o)}
@@ -309,7 +309,7 @@ function MonthCalendar(props: { events: CalendarEvent[]; configured: boolean; no
           )}
           <span className="flex-1" />
           {(!isCurrentMonth || !sameDay(selected, today)) && (
-            <button className="lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold" style={{ background: EVENT_BLUE, color: "#fff" }} onClick={() => select(today)}>
+            <button className="lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[12.5px] font-semibold" style={{ background: EVENT_BLUE, color: "#fff" }} onClick={() => select(today)}>
               {t("common.today")}
             </button>
           )}
@@ -327,7 +327,7 @@ function MonthCalendar(props: { events: CalendarEvent[]; configured: boolean; no
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 rounded-lg p-2" style={{ background: "var(--lb-card)" }}>
           <div className="flex items-baseline gap-2 px-1">
             <span className="min-w-0 flex-1 truncate text-[13px] font-bold">{sameDay(selected, today) ? t("common.today") : formatFullDate(selected)}</span>
-            <span className="shrink-0 text-[11px] lb-muted">{dayEvents.length === 1 ? t("calendar.oneEvent") : t("calendar.eventCount", { count: dayEvents.length })}</span>
+            <span className="shrink-0 text-[12px] lb-muted">{dayEvents.length === 1 ? t("calendar.oneEvent") : t("calendar.eventCount", { count: dayEvents.length })}</span>
           </div>
           <div className="lb-thin-scroll flex h-[214px] flex-col gap-0.5 overflow-y-auto">
             {!configured && dayEvents.length === 0 ? (
@@ -343,13 +343,13 @@ function MonthCalendar(props: { events: CalendarEvent[]; configured: boolean; no
                 const local = e.uid.startsWith("local-");
                 return (
                   <div key={e.uid} className="lb-row group flex items-center gap-2 rounded-md px-1.5 py-1.5">
-                    <span className="w-[52px] shrink-0 text-[11px] font-semibold tabular-nums lb-muted">{e.allDay ? t("calendar.allDay") : formatTime(new Date(e.start))}</span>
+                    <span className="w-[52px] shrink-0 text-[12px] font-semibold tabular-nums lb-muted">{e.allDay ? t("calendar.allDay") : formatTime(new Date(e.start))}</span>
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style={{ background: color }}>
                       <CalendarDays size={12} strokeWidth={2.6} color="#fff" />
                     </span>
                     <button className="min-w-0 flex-1 border-none bg-transparent p-0 text-start" onClick={() => openEvent(e)} title={e.location ?? e.title} style={{ color: "var(--lb-text)" }}>
                       <span className="block truncate text-[12.5px] font-semibold">{e.title}</span>
-                      {sub && <span className="block truncate text-[11px] lb-muted">{sub}</span>}
+                      {sub && <span className="block truncate text-[12px] lb-muted">{sub}</span>}
                     </button>
                     {local && (
                       <button className="lb-icon-btn h-6 w-6 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" aria-label={t("common.delete")} title={t("common.delete")} onClick={() => void ipc.deleteLocalEvent(e.uid).catch(() => undefined)}>

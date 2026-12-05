@@ -249,21 +249,21 @@ export function MediaFrameWidget({ instance, preview }: WidgetProps) {
             {t("frame.use")}
           </button>
         </form>
-        {error && <div className="mb-2 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
-        <div className="mb-1 text-[11px] lb-faint">{t("frame.presets")}</div>
+        {error && <div className="mb-2 text-[12px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
+        <div className="mb-1 text-[12px] lb-faint">{t("frame.presets")}</div>
         <div className="mb-2 flex gap-1.5">
           {PRESETS.map((p) => {
             const active = config.source?.kind === "preset" && config.source.id === p.id;
             return (
               <button key={p.id} className="lb-focus relative h-9 flex-1 overflow-hidden rounded-[8px] border-none" aria-pressed={active} title={t(p.label)} onClick={() => pickSource({ kind: "preset", id: p.id })} style={{ outline: active ? "2px solid var(--lb-accent)" : "none" }}>
                 <span aria-hidden className={`lb-frame-preset lb-frame-${p.id}`} />
-                <span className="relative text-[10.5px] font-semibold text-white" style={{ textShadow: "0 1px 2px rgb(0 0 0 / 0.6)" }}>{t(p.label)}</span>
+                <span className="relative text-[12px] font-semibold text-white" style={{ textShadow: "0 1px 2px rgb(0 0 0 / 0.6)" }}>{t(p.label)}</span>
               </button>
             );
           })}
         </div>
         <div className="mb-1.5 flex items-center gap-1.5">
-          <span className="w-[64px] shrink-0 text-[11px] lb-faint">{t("frame.fit")}</span>
+          <span className="w-[64px] shrink-0 text-[12px] lb-faint">{t("frame.fit")}</span>
           {(["cover", "contain"] as const).map((fit) => (
             <button key={fit} className="lb-icon-btn lb-focus h-7 flex-1 text-[12px]" style={pill(config.fit === fit)} aria-pressed={config.fit === fit} onClick={() => save({ ...config, fit })}>
               {t(fit === "cover" ? "frame.cover" : "frame.contain")}
@@ -271,7 +271,7 @@ export function MediaFrameWidget({ instance, preview }: WidgetProps) {
           ))}
         </div>
         <div className="mb-2 flex items-center gap-1.5">
-          <span className="w-[64px] shrink-0 text-[11px] lb-faint">{t("frame.shape")}</span>
+          <span className="w-[64px] shrink-0 text-[12px] lb-faint">{t("frame.shape")}</span>
           {(["square", "wide", "banner"] as const).map((shape) => (
             <button key={shape} className="lb-icon-btn lb-focus h-7 flex-1 text-[12px]" style={pill(!config.ratio && config.shape === shape)} aria-pressed={!config.ratio && config.shape === shape} onClick={() => save({ ...config, shape, ratio: undefined })}>
               {t(`frame.${shape}`)}
