@@ -149,7 +149,9 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
   };
 
   const q = query.trim();
-  const isPath = looksLikePath(q);
+  // « /name »: files and folders in the user profile.
+  const fileQuery = q.startsWith("/") ? q.slice(1).trim() : null;
+  const isPath = looksLikePath(q) || fileQuery !== null;
   const calc = isPath ? null : evaluate(q);
   const killMode = matchesWord(q, KILL_WORDS);
   const fq = fold(q);
@@ -188,14 +190,19 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
     }
     const id = ++seq.current;
     const timer = window.setTimeout(() => {
-      const request: Promise<void> = looksLikePath(q)
+      const files = q.startsWith("/") ? q.slice(1).trim() : null;
+      const request: Promise<void> = files !== null
+        ? (files ? ipc.searchFiles(files) : Promise.resolve([])).then((r) => {
+            if (id === seq.current) setPaths(r);
+          })
+        : looksLikePath(q)
         ? ipc.completePath(q).then((r) => {
             if (id === seq.current) setPaths(r);
           })
         : ipc.searchInstalledApps(q).then((r) => {
             if (id === seq.current) setHits(r);
           });
-      if (!looksLikePath(q)) {
+      if (!looksLikePath(q) && files === null) {
         void ipc.listApps().then((a) => id === seq.current && setWindows(a)).catch(() => undefined);
         // Clipboard history exists only while its widget is on the dock: never start it from here.
         void ipc
@@ -364,7 +371,7 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
           )}
           {(!compact || (q && open)) && (isPath ? paths.length === 0 : items.every((i) => i.kind === "web" || i.kind === "url")) && (
             <div className="px-2 py-1.5 lb-muted" style={{ fontSize: "var(--lb-small)" }}>
-              {isPath ? t("search.noPath") : t("search.noResults")}
+              {fileQuery === "" ? t("search.filesHint") : isPath ? t("search.noPath") : t("search.noResults")}
             </div>
           )}
           {(!compact || open) && items.map((item, i) => {

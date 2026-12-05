@@ -666,6 +666,48 @@ pub fn complete_path(query: &str) -> Vec<PathHit> {
     out
 }
 
+/// Folders the file search never enters: app data, caches and tool folders (slow, never what is looked for).
+const SKIP_DIRS: [&str; 4] = ["appdata", "node_modules", "onedrivetemp", "__pycache__"];
+
+/// « / » in search: files and folders under `root` whose names contain `query`, shallowest first. Walks
+/// breadth-first and stops at `budget` (time) or `max_entries` visited, so a huge profile stays responsive.
+/// shortcut: a plain walk of the user profile, not the Windows Search index; switch to the index if it misses files.
+pub fn search_files(root: &Path, query: &str, budget: std::time::Duration, max_entries: usize) -> Vec<PathHit> {
+    let wanted = query.trim().to_lowercase();
+    if wanted.is_empty() {
+        return Vec::new();
+    }
+    let start = std::time::Instant::now();
+    let mut queue = std::collections::VecDeque::from([root.to_path_buf()]);
+    let (mut out, mut seen) = (Vec::new(), 0usize);
+    while let Some(dir) = queue.pop_front() {
+        let Ok(read) = std::fs::read_dir(&dir) else { continue };
+        for entry in read.flatten() {
+            seen += 1;
+            if seen > max_entries || start.elapsed() > budget {
+                return out;
+            }
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.starts_with(['.', '$', '~']) {
+                continue;
+            }
+            // Not following junctions / symlinks: they loop back into the profile.
+            let Ok(kind) = entry.file_type() else { continue };
+            let lower = name.to_lowercase();
+            if kind.is_dir() && !SKIP_DIRS.contains(&lower.as_str()) {
+                queue.push_back(entry.path());
+            }
+            if lower.contains(&wanted) && (kind.is_dir() || kind.is_file()) {
+                out.push(PathHit { path: entry.path().to_string_lossy().into_owned(), name, is_dir: kind.is_dir(), exact: false });
+                if out.len() >= MAX_PATH_HITS {
+                    return out;
+                }
+            }
+        }
+    }
+    out
+}
+
 fn display_name(p: &Path) -> String {
     p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| p.to_string_lossy().into_owned())
 }
@@ -695,6 +737,25 @@ pub fn is_indexed(path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn file_search_finds_names_shallow_first_and_skips_hidden_and_appdata() {
+        let root = std::env::temp_dir().join(format!("lucent-fs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for dir in ["Documents/Tesi", "AppData/Roaming", ".cache"] {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        for file in ["Documents/Tesi/tesi_finale.docx", "tesi.txt", "AppData/Roaming/tesi.log", ".cache/tesi.bin"] {
+            std::fs::write(root.join(file), b"x").unwrap();
+        }
+        let hits = search_files(&root, "TESI", std::time::Duration::from_secs(5), 10_000);
+        let names: Vec<&str> = hits.iter().map(|h| h.name.as_str()).collect();
+        assert_eq!(names[0], "tesi.txt", "shallowest first: {names:?}");
+        assert!(names.contains(&"Tesi") && names.contains(&"tesi_finale.docx"));
+        assert!(!names.contains(&"tesi.log") && !names.contains(&"tesi.bin"));
+        assert!(search_files(&root, "  ", std::time::Duration::from_secs(5), 10_000).is_empty());
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn typed_paths_expand_and_stay_local() {

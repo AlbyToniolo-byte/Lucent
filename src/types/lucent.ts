@@ -140,6 +140,8 @@ export interface Settings {
   appsScope: "all" | "monitor";
   /** Dock app icons in this order (app ids); the others follow in their usual order. */
   appOrder: string[];
+  /** Apps pinned to the Lucent Start menu only (not the dock), in order. */
+  startPins?: { path: string; name: string }[];
   /** How many app icons the dock shows (0 = all). */
   appsMax: number;
   /** Percent per wheel notch over a dock app icon: 1, 2 or 5. */

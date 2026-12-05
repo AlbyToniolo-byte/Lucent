@@ -466,6 +466,13 @@ pub async fn complete_path(query: String) -> Result<Vec<PathHit>, String> {
     blocking(move || Ok(app_search::complete_path(&query))).await
 }
 
+/// « /name » in search: files and folders in the user profile whose names contain `query`.
+#[tauri::command]
+pub async fn search_files(query: String) -> Result<Vec<PathHit>, String> {
+    let root = std::env::var("USERPROFILE").map_err(|e| e.to_string())?;
+    blocking(move || Ok(app_search::search_files(std::path::Path::new(&root), &query, std::time::Duration::from_millis(600), 60_000))).await
+}
+
 /// Folder -> Explorer at it; file -> Explorer with it selected (never executed).
 #[tauri::command]
 pub async fn open_path(path: String) -> Result<(), String> {

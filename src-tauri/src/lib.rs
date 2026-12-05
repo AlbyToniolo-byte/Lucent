@@ -225,6 +225,7 @@ pub fn run() {
             commands::get_tray_icons,
             commands::tray_icon_action,
             commands::complete_path,
+            commands::search_files,
             commands::open_path,
             commands::get_brightness,
             commands::set_brightness,

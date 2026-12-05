@@ -25,6 +25,8 @@ import {
   VolumeX,
   Laptop,
   Mouse,
+  Pin,
+  PinOff,
   Plus,
   RefreshCw,
   Smartphone,
@@ -71,7 +73,9 @@ const INNER = RADIUS - PAD;
 /** Width of the Start-style menu (the native-options list keeps the same card). */
 const MENU_WIDTH = 540;
 /** Pinned grid: 6 columns x 2 rows, like the Windows 11 Start menu. */
-const PINNED_MAX = 12;
+/** Two rows of the Start grid: also the cap on `startPins`. */
+export const START_PINS_MAX = 12;
+const PINNED_MAX = START_PINS_MAX;
 
 const SURFACE: CSSProperties = {
   borderRadius: RADIUS,
@@ -478,8 +482,9 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
   const [powerMenu, setPowerMenu] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<AppHit[]>([]);
-  const [pinned, setPinned] = useState<{ name: string; path: string; iconKey: string }[]>([]);
   const [userName, setUserName] = useState("");
+  // The menu's own pins, separate from the dock's (those are already on the bar).
+  const pinned = (settings?.startPins ?? []).slice(0, PINNED_MAX);
   const [cellMenu, setCellMenu] = useState<{ x: number; y: number; path: string; name: string } | null>(null);
   const firstRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -491,11 +496,6 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
   }, [view]);
 
   useEffect(() => {
-    // Pins in their saved order (the dock lists them first), at most two rows.
-    void ipc
-      .listApps()
-      .then((apps) => setPinned(apps.flatMap((a) => (a.pinnedPath ? [{ name: a.name, path: a.pinnedPath, iconKey: a.iconKey }] : [])).slice(0, PINNED_MAX)))
-      .catch(() => undefined);
     void ipc.userDisplayName().then(setUserName).catch(() => undefined);
   }, []);
 
@@ -650,7 +650,7 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
       <div className="grid min-h-[150px] grid-cols-6 content-start gap-1" role="list">
         {hits
           ? hits.slice(0, PINNED_MAX).map((hit, i) => <AppCell key={hit.path} testId="sysmenu-hit" name={hit.name} iconKey={hit.path} active={i === 0} {...cellProps(hit.path, hit.name)} />)
-          : pinned.map((app) => <AppCell key={app.path} testId="sysmenu-pin" name={app.name} iconKey={app.iconKey} {...cellProps(app.path, app.name)} />)}
+          : pinned.map((app) => <AppCell key={app.path} testId="sysmenu-pin" name={app.name} iconKey={app.path} {...cellProps(app.path, app.name)} />)}
         {(hits ? hits.length === 0 : pinned.length === 0) && (
           <div className="col-span-6 px-2 py-6 text-center text-[12px] lb-muted">{hits ? t("search.noResults") : t("sysmenu.noPins")}</div>
         )}
@@ -663,6 +663,15 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
           onClose={() => setCellMenu(null)}
           items={[
             { id: "admin", label: t("apps.runAsAdmin"), icon: ShieldCheck, disabled: !canElevate(cellMenu.path), onSelect: () => launch(cellMenu.path, true) },
+            pinned.some((p) => p.path === cellMenu.path)
+              ? { id: "start-unpin", label: t("sysmenu.unpinStart"), icon: PinOff, onSelect: () => void patchSettings((x) => ({ ...x, startPins: (x.startPins ?? []).filter((p) => p.path !== cellMenu.path) })) }
+              : {
+                  id: "start-pin",
+                  label: t("sysmenu.pinStart"),
+                  icon: Pin,
+                  disabled: pinned.length >= PINNED_MAX,
+                  onSelect: () => void patchSettings((x) => ({ ...x, startPins: [...(x.startPins ?? []).filter((p) => p.path !== cellMenu.path), { path: cellMenu.path, name: cellMenu.name }] })),
+                },
             uninstallItem(cellMenu.path, cellMenu.name, (message) => void ipc.pushToast({ id: `uninstall-${cellMenu.path}`, kind: "system", title: message }), onClose),
           ]}
         />
