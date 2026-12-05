@@ -17,6 +17,14 @@ impl Default for PreMeetingRule {
     }
 }
 
+/// An app pinned to the Lucent Start menu: its launch path and shown name.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct StartPin {
+    pub path: String,
+    pub name: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AiLimitRule {
@@ -232,6 +240,8 @@ pub struct Settings {
     pub apps_scope: String,
     /// Dock app icons in this order (app ids); apps not listed follow in their usual order.
     pub app_order: Vec<String>,
+    /// Apps pinned to the Lucent Start menu only (not the dock), in order.
+    pub start_pins: Vec<StartPin>,
     /// How many app icons the dock shows (0 = all).
     pub apps_max: u32,
     /// Percent per wheel notch over a dock app icon (that app's mixer volume): 1, 2 or 5.
@@ -317,6 +327,7 @@ impl Default for Settings {
             disabled_modules: Vec::new(),
             apps_scope: "all".into(),
             app_order: Vec::new(),
+            start_pins: Vec::new(),
             apps_max: 0,
             app_volume_step: 5,
             win_key_search: false,

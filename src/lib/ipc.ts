@@ -136,6 +136,7 @@ export const ipc = {
   setAppMute: (pid: number, muted: boolean) => invoke<AppAudio[]>("set_app_mute", { pid, muted }),
 
   completePath: (query: string) => invoke<PathHit[]>("complete_path", { query }),
+  searchFiles: (query: string) => invoke<PathHit[]>("search_files", { query }),
   openPath: (path: string) => invoke<void>("open_path", { path }),
   getBrightness: () => invoke<BrightnessDisplay[]>("get_brightness"),
   setBrightness: (id: string, percent: number) => invoke<BrightnessDisplay>("set_brightness", { id, percent: Math.round(Math.min(100, Math.max(0, percent))) }),

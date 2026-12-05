@@ -19,7 +19,8 @@ import { WindowPreviewCard } from "../components/WindowPreviewCard";
 import { getHub, useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
 import { canElevate, errorMessage, ipc, subscribe } from "../lib/ipc";
-import { usePreview, useSettings } from "../lib/hooks";
+import { patchSettings, usePreview, useSettings } from "../lib/hooks";
+import { START_PINS_MAX } from "../components/SystemMenu";
 import { exeKey, orderApps, stepVolume } from "../lib/dockApps";
 import type { AppAudio, AppEntry, BrowserProfile, RecentItem, WidgetProps } from "../types/lucent";
 
@@ -221,6 +222,7 @@ function AppButton(props: {
 
   const pinned = app.pinnedPath !== null;
   const target = app.launchPath;
+  const startPins = useSettings()?.startPins ?? [];
   const elevatable = !!target && canElevate(target, app.exePath);
   const openProfile = (dir: string | null) => target && ipc.launchBrowserProfile(target, dir).catch((e) => onError(errorMessage(e)));
   const ctxItems: MenuItem[] = [
@@ -278,6 +280,16 @@ function AppButton(props: {
           separatorBefore: true,
           disabled: !app.launchPath,
           onSelect: () => app.launchPath && ipc.pinApp(app.launchPath, app.name, app.iconKey).then(onChanged, (e) => onError(errorMessage(e))),
+        },
+    // The Lucent Start menu keeps its own pins (`startPins`), apart from the dock's.
+    target && startPins.some((p) => p.path === target)
+      ? { id: "start-unpin", label: t("sysmenu.unpinStart"), icon: PinOff, onSelect: () => void patchSettings((x) => ({ ...x, startPins: (x.startPins ?? []).filter((p) => p.path !== target) })) }
+      : {
+          id: "start-pin",
+          label: t("sysmenu.pinStart"),
+          icon: Pin,
+          disabled: !target || startPins.length >= START_PINS_MAX,
+          onSelect: () => target && void patchSettings((x) => ({ ...x, startPins: [...(x.startPins ?? []).filter((p) => p.path !== target), { path: target, name: app.name }] })),
         },
   ];
 
