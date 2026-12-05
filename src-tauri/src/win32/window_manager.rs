@@ -27,7 +27,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, 
 use windows::Win32::UI::WindowsAndMessaging::{
     GetClassNameW, GetClientRect, GetCursorPos, SetCursorPos, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, IsWindow,
     GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, HWND_TOPMOST, IsZoomed, LWA_ALPHA, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE,
-    SWP_NOSIZE, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_CAPTION, WS_THICKFRAME, WS_EX_APPWINDOW, WS_EX_LAYERED,
+    SWP_FRAMECHANGED, SWP_NOSIZE, SWP_NOZORDER, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_CAPTION, WS_SYSMENU, WS_THICKFRAME, WS_EX_APPWINDOW, WS_EX_LAYERED,
     WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
 };
 
@@ -831,6 +831,13 @@ fn overlay_ex_style(current: isize, click_through: bool) -> isize {
     if click_through { base | WS_EX_TRANSPARENT.0 as isize } else { base & !(WS_EX_TRANSPARENT.0 as isize) }
 }
 
+/// Window style for an overlay: tao keeps WS_CAPTION | WS_SYSMENU on undecorated windows (it hides the frame in
+/// WM_NCCALCSIZE), so on activation (the lone Win key gives the dock the keyboard) DefWindowProc painted a classic
+/// light-blue title bar across the top of the huge layered window for a frame. Without them there is none to paint.
+fn overlay_style(current: isize) -> isize {
+    current & !((WS_CAPTION.0 | WS_SYSMENU.0) as isize)
+}
+
 /// Toggle mouse pass-through. Only the WS_EX_TRANSPARENT bit changes; visibility, z-order and
 /// every other style are left exactly as they are.
 fn set_click_through(hwnd: HWND, click_through: bool) {
@@ -852,6 +859,9 @@ pub fn prepare_overlay(window: &WebviewWindow) {
         let hwnd = HWND(raw.0 as *mut core::ffi::c_void);
         unsafe {
             let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
+            let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+            SetWindowLongPtrW(hwnd, GWL_STYLE, overlay_style(style));
+            let _ = SetWindowPos(hwnd, None, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         }
         set_click_through(hwnd, true);
     }
@@ -1682,6 +1692,13 @@ mod tests {
         // Idempotent.
         assert_eq!(overlay_ex_style(solid, false), solid);
         assert_eq!(overlay_ex_style(through, true), through);
+    }
+
+    #[test]
+    fn overlay_style_drops_only_the_title_bar_bits() {
+        let tao = (WS_CAPTION.0 | WS_SYSMENU.0 | 0x0400_0000) as isize; // + WS_CLIPSIBLINGS
+        assert_eq!(overlay_style(tao), 0x0400_0000);
+        assert_eq!(overlay_style(overlay_style(tao)), 0x0400_0000);
     }
 
     #[test]
