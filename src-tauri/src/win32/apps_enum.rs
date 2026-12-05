@@ -94,7 +94,11 @@ static PINS: Lazy<Mutex<Option<Vec<Pin>>>> = Lazy::new(|| Mutex::new(None));
 /// Unpinned app keys in the order they first appeared, so focus (EnumWindows z-order) never reorders the dock.
 static LAUNCH_ORDER: Lazy<Mutex<Vec<String>>> = Lazy::new(|| Mutex::new(Vec::new()));
 
-pub fn set_pins(pins: Vec<Pin>) {
+pub fn set_pins(mut pins: Vec<Pin>) {
+    // Pins saved before their exe could be resolved (File Explorer's) get it now.
+    for pin in pins.iter_mut().filter(|p| p.exe.is_none()) {
+        pin.exe = target_exe(&pin.target);
+    }
     *PINS.lock() = Some(pins);
 }
 
@@ -104,7 +108,7 @@ pub fn pins() -> Vec<Pin> {
     }
     let seed: Vec<Pin> = pinned_shortcuts()
         .into_iter()
-        .map(|s| Pin { target: s.path.clone(), name: s.name, icon_key: s.path, exe: s.target })
+        .map(|s| Pin { exe: s.target.or_else(|| target_exe(&s.path)), target: s.path.clone(), name: s.name, icon_key: s.path })
         .collect();
     PINS.lock().get_or_insert(seed).clone()
 }
@@ -114,9 +118,10 @@ pub fn target_exe(target: &str) -> Option<String> {
     let target = target.to_string();
     with_com(move || {
         if let Some(aumid) = target.strip_prefix(super::app_search::APPS_FOLDER_PREFIX) {
-            known_folder_exe(aumid)
+            known_folder_exe(aumid).or_else(|| explorer_for_aumid(aumid))
         } else if is_shortcut(&target) {
-            resolve_shortcut(Path::new(&target))
+            // File Explorer's pinned .lnk points at a shell folder, not at explorer.exe: known by its AUMID.
+            resolve_shortcut(Path::new(&target)).or_else(|| shortcut_aumid(&target).and_then(|id| explorer_for_aumid(&id)))
         } else if target.to_ascii_lowercase().ends_with(".exe") {
             Some(target)
         } else {
@@ -1326,6 +1331,30 @@ fn launch_on_sta(target: &str, new_window: bool) -> Result<(), String> {
     shell_open(target, None)
 }
 
+/// File Explorer's AUMID -> `%WINDIR%\explorer.exe`, so its pin collects the folder windows.
+fn explorer_for_aumid(aumid: &str) -> Option<String> {
+    is_explorer_aumid(aumid).then(|| format!("{}\\explorer.exe", std::env::var("WINDIR").unwrap_or_else(|_| r"C:\Windows".into())))
+}
+
+fn is_explorer_aumid(aumid: &str) -> bool {
+    aumid.eq_ignore_ascii_case("Microsoft.Windows.Explorer")
+}
+
+/// System.AppUserModel.ID stored in a `.lnk`. Needs COM on this thread.
+fn shortcut_aumid(path: &str) -> Option<String> {
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::Win32::System::Com::StructuredStorage::PropVariantToStringAlloc;
+    use windows::Win32::UI::Shell::PropertiesSystem::{GPS_DEFAULT, IPropertyStore, SHGetPropertyStoreFromParsingName};
+    unsafe {
+        let store: IPropertyStore = SHGetPropertyStoreFromParsingName(PCWSTR(wide(path).as_ptr()), None, GPS_DEFAULT).ok()?;
+        let value = store.GetValue(&PKEY_APP_USER_MODEL_ID).ok()?;
+        let text = PropVariantToStringAlloc(&value).ok()?;
+        let id = text.to_string().unwrap_or_default();
+        CoTaskMemFree(Some(text.0 as *const core::ffi::c_void));
+        Some(id).filter(|s| !s.is_empty())
+    }
+}
+
 /// `{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\Taskmgr.exe` -> `C:\Windows\System32\Taskmgr.exe`.
 fn known_folder_exe(aumid: &str) -> Option<String> {
     use windows::Win32::UI::Shell::{KF_FLAG_DEFAULT, SHGetKnownFolderPath};
@@ -1476,6 +1505,14 @@ mod tests {
         assert!(browser_user_data(r"C:\Program Files\Google\Chrome\Application\chrome.exe").unwrap().ends_with(r"Google\Chrome\User Data"));
         assert!(browser_user_data(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe").unwrap().ends_with(r"Microsoft\Edge\User Data"));
         assert!(browser_user_data(r"C:\Windows\notepad.exe").is_none());
+    }
+
+    #[test]
+    fn file_explorer_aumid_maps_to_explorer_exe() {
+        assert!(super::is_explorer_aumid("Microsoft.Windows.Explorer"));
+        assert!(super::is_explorer_aumid("microsoft.windows.explorer"));
+        assert!(!super::is_explorer_aumid("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"));
+        assert!(super::explorer_for_aumid("Microsoft.Windows.Explorer").is_some_and(|p| p.to_ascii_lowercase().ends_with("\\explorer.exe")));
     }
 
     #[test]
