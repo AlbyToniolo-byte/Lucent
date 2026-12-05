@@ -1,5 +1,6 @@
 mod app_icon;
 mod commands;
+mod diagnostics;
 mod graphics;
 mod i18n;
 mod lru;
@@ -17,7 +18,7 @@ use i18n::{Lang, Text, tr};
 use storage::db::Db;
 use storage::settings::Settings;
 use win32::sentinel::{self, SentinelEvent};
-use win32::taskbar::{self, TaskbarMode};
+use win32::taskbar;
 use win32::window_manager;
 
 pub use win32::guardian::GUARDIAN_FLAG;
@@ -58,6 +59,7 @@ fn emergency_restore(app: &AppHandle) {
         settings.taskbar_mode = "native".into();
         settings.position = "bottom".into();
         settings.monitor = None;
+        settings.monitor_pinned = false;
         // `taskbar::restore` gave the whole work area back: keep it that way.
         settings.window_overlap = "float".into();
         let _ = settings.save(&state.db);
@@ -120,6 +122,7 @@ pub fn refresh_tray_language(app: &AppHandle, language: &str) {
 }
 
 pub fn run() {
+    diagnostics::mark_start();
     // A `tauri dev` build loads its pages from the Vite server. Relaunched without it (Windows
     // restoring apps at sign-in), every overlay would show a full-size "can't reach this page".
     #[cfg(not(feature = "custom-protocol"))]
@@ -240,7 +243,9 @@ pub fn run() {
             commands::focus_app_window,
             commands::close_app_window,
             commands::set_win_key_search,
-            commands::cycle_keyboard_layout,
+            commands::winkey_ack,
+            commands::keyboard_layouts,
+            commands::set_keyboard_layout,
             commands::get_providers,
             commands::refresh_provider,
             commands::set_secret,
@@ -294,7 +299,14 @@ pub fn run() {
             commands::set_live_thumbnails,
             commands::hung_apps,
             commands::end_hung_app,
+            commands::end_app_task,
+            commands::bug_report_snapshot,
+            commands::open_bug_report,
+            commands::save_bug_report,
+            commands::report_client_error,
+            commands::report_action,
             commands::launch_app_admin,
+            commands::uninstall_app,
             commands::app_recent_files,
             commands::browser_profiles,
             commands::launch_browser_profile,
@@ -331,7 +343,8 @@ pub fn run() {
             let handle = app.handle().clone();
             let settings = handle.state::<AppState>().settings.read().clone();
 
-            taskbar::apply(TaskbarMode::parse(&settings.taskbar_mode));
+            // The taskbar mode is applied by the dock page's first `overlay_ready`, never before: a dock that never came up
+            // (broken WebView2, GPU) left the PC with neither taskbar nor Start, again after every reboot (autostart).
             // A Lucent killed before its guardian ran may have left its reserved bands behind.
             win32::appbar::repair_from_persisted();
             win32::sentinel::set_search_hotkey(settings.search_hotkey);
@@ -342,27 +355,39 @@ pub fn run() {
                 // Shown by `overlay_ready` once the webview painted.
                 window_manager::prepare_overlay(&window);
             }
-            // Fallback: never leave the user without a dock if the frontend fails to report.
+            // Fallback: never leave the user without a dock if the frontend fails to report. The taskbar stays as it is then.
             let ready_handle = handle.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_secs(30));
+                if !window_manager::dock_reported() {
+                    win32::exit_log("the dock page did not come up within 30 s: the taskbar is left as it is");
+                }
                 let h = ready_handle.clone();
                 let _ = ready_handle.run_on_main_thread(move || window_manager::mark_overlay_ready(&h, "dock"));
             });
 
             let sentinel_handle = handle.clone();
             sentinel::start(Box::new(move |event| match event {
-                SentinelEvent::EmergencyRestore => emergency_restore(&sentinel_handle),
+                SentinelEvent::EmergencyRestore => {
+                    diagnostics::action("hotkey", "Ctrl+Alt+Shift+R: taskbar restored");
+                    emergency_restore(&sentinel_handle)
+                }
                 SentinelEvent::SessionEnding => {
                     win32::exit_log("session ending (logoff / shutdown)");
                     taskbar::restore();
                 }
                 SentinelEvent::CloseRequested => restore_and_quit(&sentinel_handle, "WM_CLOSE on the sentinel (graceful taskkill)"),
                 SentinelEvent::TaskbarRecreated => {
+                    diagnostics::action("system", "Explorer restarted (taskbar recreated)");
                     taskbar::reapply();
                     win32::appbar::explorer_restarted();
                 }
+                SentinelEvent::BugReportHotkey => {
+                    let h = sentinel_handle.clone();
+                    std::thread::spawn(move || diagnostics::open_report(&h, "hotkey"));
+                }
                 SentinelEvent::SearchHotkey => {
+                    diagnostics::action("hotkey", "search hotkey");
                     let h = sentinel_handle.clone();
                     std::thread::spawn(move || window_manager::summon_search(&h));
                 }

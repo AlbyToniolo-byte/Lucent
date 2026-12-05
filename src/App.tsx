@@ -10,6 +10,8 @@ import { I18nProvider, normalizeLang, t } from "./i18n";
 import { isMiniPlayerDetached, MiniPlayer } from "./widgets/MediaController";
 import { useSettings } from "./lib/hooks";
 import { broadcast, ipc, subscribe } from "./lib/ipc";
+import { installTooltips } from "./lib/tooltips";
+import { installActivityTrail, installErrorReporter } from "./lib/reportErrors";
 
 // One chunk per window: each WebView2 renderer parses and keeps only the code it shows (the toast
 // window no longer carries Settings, the widget registry or the motion studio).
@@ -41,8 +43,21 @@ function useThemeSync(): void {
 }
 
 function DockWindow() {
+  const settings = useSettings();
   // First launch: the Setup Wizard opens once settings say it was never finished.
-  const needsSetup = useSettings()?.hasCompletedSetup === false;
+  const needsSetup = settings?.hasCompletedSetup === false;
+  // « CSS personnalisé » (#15): the user's own rules, after every built-in style so they win at equal specificity.
+  const customCss = settings?.customCss ?? "";
+  useEffect(() => {
+    let style = document.getElementById("lucent-custom-css");
+    if (!customCss) return void style?.remove();
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "lucent-custom-css";
+      document.head.appendChild(style);
+    }
+    style.textContent = customCss;
+  }, [customCss]);
   useEffect(() => {
     if (needsSetup) void ipc.openWindow("setup").catch(() => undefined);
   }, [needsSetup]);
@@ -130,7 +145,16 @@ export default function App() {
       if (!(e.target as HTMLElement).closest("input, textarea")) e.preventDefault();
     };
     window.addEventListener("contextmenu", block);
-    return () => window.removeEventListener("contextmenu", block);
+    // Overlays: Lucent's own hover label instead of WebView2's tooltip window (#32).
+    const stopTips = kind === "dock" || kind === "toast" ? installTooltips() : undefined;
+    const stopErrors = installErrorReporter();
+    const stopTrail = kind === "dock" ? installActivityTrail() : undefined;
+    return () => {
+      window.removeEventListener("contextmenu", block);
+      stopTips?.();
+      stopErrors();
+      stopTrail?.();
+    };
   }, [kind]);
 
   // French until settings arrive (it is the first-launch default); switches live afterwards.

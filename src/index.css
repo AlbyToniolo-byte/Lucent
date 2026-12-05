@@ -511,10 +511,11 @@ html[data-hidden="true"] *::after {
   transform: scale(0.94);
 }
 .lb-tray-tip {
-  position: absolute;
-  z-index: 2;
+  /* Portalled to <body>, viewport coordinates: above every popover card. */
+  position: fixed;
+  z-index: 110;
   pointer-events: none;
-  /* `left` is set (clamped inside the card) by HiddenTrayButton. */
+  /* `left` is set (clamped inside the window) by HiddenTrayButton. */
   transform: translateY(calc(-100% - 9px));
   white-space: nowrap;
   padding: 4px 10px;
@@ -785,6 +786,55 @@ html[data-hidden="true"] *::after {
   }
 }
 
+/* ---------------------------------------------------------------- Fully transparent theme */
+
+/* No fill anywhere on the bar: the dock capsule, the Start tile, app groups, search, media and widget pills
+   (Mode Clear's floating capsules too) keep only a 1 px hairline. Flyouts are portalled out of .lb-pill and keep
+   their readable glass. Type and icons get a soft shadow so they hold on bright and dark wallpapers. */
+[data-theme="transparent"] .lb-pill,
+[data-theme="transparent"] .lb-pill .lb-card:not(:hover),
+[data-theme="transparent"] .lb-pill .lb-winbtn,
+[data-theme="transparent"] .lb-pill [data-instance]::before {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+[data-theme="transparent"] .lb-pill:not(.lb-clear) {
+  box-shadow: none;
+}
+/* The AI quota alert keeps its amber / red ring. */
+[data-theme="transparent"] .lb-pill .lb-card:not([data-alert]),
+[data-theme="transparent"] .lb-pill [data-instance]::before {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+[data-theme="transparent"] .lb-pill .lb-winbtn {
+  border-color: rgb(255 255 255 / 0.18);
+  box-shadow: none;
+}
+[data-theme="transparent"] .lb-pill .lb-ambient {
+  opacity: 0;
+}
+/* « Contour » off, every theme: no border, inner lip or tile ring on the bar (the shader drops its rim too, rim 0).
+   After the transparent rules so equal selectors win. */
+.lb-pill[data-outline="off"],
+.lb-pill[data-outline="off"] .lb-winbtn {
+  border-color: transparent !important;
+}
+.lb-pill[data-outline="off"]:not([data-glass]) {
+  box-shadow: var(--lb-shadow-drop);
+}
+.lb-pill[data-outline="off"] .lb-winbtn,
+.lb-pill[data-outline="off"] .lb-card:not([data-alert]),
+.lb-pill[data-outline="off"] [data-instance]::before {
+  box-shadow: none;
+}
+[data-theme="transparent"] .lb-pill {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.55), 0 0 1px rgb(0 0 0 / 0.4);
+}
+[data-theme="transparent"] .lb-pill :is(svg, img) {
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.5));
+}
+
 /* ---------------------------------------------------------------- Mode Clear */
 
 /* The bar surface goes away; positions do not move (each capsule is a pseudo-element). */
@@ -829,6 +879,38 @@ html[data-hidden="true"] *::after {
     radial-gradient(ellipse 70% 130% at 86% 50% in oklch, color-mix(in oklch, var(--lb-amb-2) 30%, transparent), transparent 75%),
     var(--lb-menu);
   box-shadow: inset 0 0 0 1px var(--lb-track), 0 0 22px -2px color-mix(in oklch, var(--lb-amb-1) 62%, transparent);
+}
+
+/* ---------------------------------------------------------------- Hover label (lib/tooltips.ts, replaces native tooltips) */
+
+.lb-tip {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 2147483647;
+  max-width: min(320px, calc(100vw - 8px));
+  padding: 4px 8px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 8px;
+  background: var(--lb-menu);
+  color: var(--lb-text);
+  font-size: calc(var(--lb-small) + 1px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: lb-tip-in 120ms ease-out;
+}
+.lb-tip[hidden] {
+  display: none;
+}
+@keyframes lb-tip-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-tip {
+    animation: none;
+  }
 }
 
 /* ---------------------------------------------------------------- Window previews (app icon hover) */
@@ -1758,6 +1840,19 @@ html[data-eco="true"] .lb-frame-preset {
 .lb-desktop-strip:focus-visible::after {
   opacity: 0.8;
   inset: 16% 4.5px;
+}
+/* « Pleine largeur »: Start and the widgets stay centred, « show desktop » sits in the far corner like Windows'. Only the
+   inner edge keeps a hairline: the other three touch the screen edge. */
+.lb-pill[data-full] .lb-desktop-strip {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+}
+.lb-pill[data-full="bottom"] {
+  border-width: 1px 0 0;
+}
+.lb-pill[data-full="top"] {
+  border-width: 0 0 1px;
 }
 .lb-pill[data-orient="vertical"] .lb-desktop-strip {
   width: auto;

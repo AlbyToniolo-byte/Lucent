@@ -11,7 +11,7 @@
 
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { AppWindow as AppWindowIcon, Clock, FolderOpen, Pin, PinOff, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
+import { AppWindow as AppWindowIcon, Clock, FolderOpen, OctagonX, Pin, PinOff, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { Popover } from "../components/ui";
@@ -253,6 +253,20 @@ function AppButton(props: {
           label: app.windows.length === 1 ? t("apps.closeWindow") : t("apps.closeWindows"),
           icon: X,
           onSelect: closeAll,
+        },
+        // Like Windows 11's taskbar (#33). Confirmed in a one-item submenu: unsaved work is lost.
+        {
+          id: "end-task",
+          label: t("apps.endTask"),
+          icon: OctagonX,
+          danger: true,
+          submenu: [{
+            id: "end-task-confirm",
+            label: t("apps.endTaskConfirm", { name: app.name }),
+            icon: OctagonX,
+            danger: true,
+            onSelect: () => void ipc.endAppTask(app.windows.map((w) => w.hwnd)).catch((e) => onError(errorMessage(e))),
+          }],
         }]
       : []),
     pinned
@@ -500,6 +514,15 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
     });
     return () => void off.then((f) => f());
   }, [preview]);
+  // A file held over a running app's icon brings its window forward, like the Windows taskbar (#26): the file
+  // can then be dropped into the app itself.
+  useEffect(() => {
+    const app = dropId ? appsRef.current.find((a) => a.id === dropId) : undefined;
+    const win = app?.windows.find((w) => w.isActive) ?? app?.windows[0];
+    if (!win) return;
+    const timer = window.setTimeout(() => void ipc.focusAppWindow(win.hwnd).catch(() => undefined), 700);
+    return () => window.clearTimeout(timer);
+  }, [dropId]);
 
   useEffect(() => {
     let alive = true;
@@ -566,6 +589,8 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
       let started = false;
 
       const move = (e: PointerEvent) => {
+        // Release lost (it went to another window): end here, a plain hover must never drag.
+        if ((e.buttons & 1) === 0) return end();
         const p = axis(e);
         if (!started) {
           if (Math.abs(p - start) < 6) return;

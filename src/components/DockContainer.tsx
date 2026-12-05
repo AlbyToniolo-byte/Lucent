@@ -5,6 +5,7 @@
 import {
   LayoutGrid,
   Maximize2,
+  Bug,
   Power,
   Settings as SettingsIcon,
   Trash2,
@@ -52,6 +53,8 @@ type Drag =
 const TEAR_DISTANCE = 50;
 /** A left / right dock is this much thicker than the size preset's horizontal bar. */
 const SIDE_SCALE = 1.25;
+/** Live glass still without a desktop frame after this long: no capture on this PC, show the readable smoke. */
+const FIRST_FRAME_WAIT = 2500;
 /** The pill's side that faces the screen centre, per docked edge. */
 const INNER_SIDE = { bottom: "top", top: "bottom", left: "right", right: "left" } as const;
 
@@ -124,7 +127,9 @@ export function DockContainer() {
   const vertical = position === "left" || position === "right";
   const fullscreen = useHub((s) => s.fullscreen);
   // « Distance du bord »: the backend sized the window with this margin (`dock:layout`), the setting until it says.
-  const edgeGap = useHub((s) => s.dockLayout?.edgeMargin) ?? settings?.dockOffset ?? 10;
+  // « Pleine largeur »: a top / bottom bar across the whole edge, flush with it, square corners (like the taskbar).
+  const full = !vertical && (settings?.fullWidth ?? false);
+  const edgeGap = useHub((s) => s.dockLayout?.edgeMargin) ?? (full ? 0 : settings?.dockOffset ?? 10);
   const [layout, setLayout] = useState<LayoutItem[] | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [instant, setInstant] = useState(false);
@@ -194,7 +199,8 @@ export function DockContainer() {
   const clear = settings?.clearMode ?? false;
   // « Effet de bulle »: solid themes also run the shader (over a flat colour) so their capsule can swell.
   const bulgeOn = settings?.glassBulge ?? true;
-  const glass = !clear && (theme.usesGlassShader || bulgeOn);
+  // Fully transparent: no shader at all (it would paint a capsule), so no capture and no bulge either.
+  const glass = !clear && theme.id !== "transparent" && (theme.usesGlassShader || bulgeOn);
   // Solid themes run the shader over their flat surface instead of the live capture.
   const solid = theme.usesGlassShader ? undefined : theme.surface;
   const music = useAmbientColors(settings?.musicAmbiance ?? false);
@@ -210,15 +216,27 @@ export function DockContainer() {
   const frost = useMemo(() => {
     const preset = frostPreset(settings?.theme, settings?.glassFrostLevel);
     const pure = flat ? { rim: 0, pure: 1 } : {};
-    return { ...preset, refraction: preset.refraction * refraction, ...pure };
-  }, [settings?.theme, settings?.glassFrostLevel, refraction, flat]);
+    // « Contour » off: no specular rim line round the glass either.
+    const rim = settings?.barOutline === false ? { rim: 0 } : {};
+    return { ...preset, refraction: preset.refraction * refraction, ...pure, ...rim };
+  }, [settings?.theme, settings?.glassFrostLevel, refraction, flat, settings?.barOutline]);
   // Settings › Apparence dial; cards stay concentric (radius − padding − 1, never below 8).
   // Never rounder than a full capsule: the SDF and the concentric cards both assume r <= height / 2.
-  const dockRadius = Math.min(settings?.dockRadius ?? size.radius, size.height / 2);
+  const dockRadius = full ? 0 : Math.min(settings?.dockRadius ?? size.radius, size.height / 2);
 
   useEffect(() => {
     if (clear) setGlassActive(false);
   }, [clear]);
+
+  // Until the first desktop frame the bar wears its theme tint: the dark smoke read as a black bar for a second or
+  // two on slow PCs (#10). It comes only when no frame arrives at all (no capture), so the text stays readable.
+  const [frameLate, setFrameLate] = useState(false);
+  useEffect(() => {
+    setFrameLate(false);
+    if (!glass || solid) return;
+    const t = window.setTimeout(() => setFrameLate(true), FIRST_FRAME_WAIT);
+    return () => window.clearTimeout(t);
+  }, [glass, solid]);
 
   // ------------------------------------------------------------ layout load / sync / persist
 
@@ -354,6 +372,12 @@ export function DockContainer() {
     const p = pending.current;
     // A side dock is placed from Settings / the menu: no reorder or edge-snap drags there.
     if (!p || !layout || vertical) return;
+    // No button down: the release went elsewhere. Cancel instead of letting a hover start (or keep) a drag.
+    if ((e.buttons & 1) === 0) {
+      if (p.started) finishPointer();
+      else pending.current = null;
+      return;
+    }
     const dx = e.clientX - p.x;
     const dy = e.clientY - p.y;
 
@@ -506,6 +530,8 @@ export function DockContainer() {
     items.push(
       { id: "add", label: t("menu.addWidgets"), icon: LayoutGrid, separatorBefore: items.length > 0, onSelect: () => void ipc.openWindow("picker") },
       { id: "settings", label: t("menu.settings"), icon: SettingsIcon, onSelect: () => openSettings("general") },
+      // The snapshot is taken now, before Settings opens over the dock's state.
+      { id: "report", label: t("report.title"), icon: Bug, onSelect: () => void ipc.openBugReport() },
       { id: "quit", label: t("menu.quit"), icon: Power, danger: true, separatorBefore: true, onSelect: () => void ipc.restoreTaskbarAndQuit() },
     );
     return items;
@@ -547,7 +573,8 @@ export function DockContainer() {
     // the backend's 80 px VERTICAL_THICKNESS column).
     ...(vertical && { ["--lb-height" as string]: `${size.height * SIDE_SCALE}px`, ["--lb-icon" as string]: `${Math.round(size.icon * SIDE_SCALE)}px` }),
     height: vertical ? undefined : "var(--lb-height)",
-    width: vertical ? "var(--lb-height)" : undefined,
+    width: vertical ? "var(--lb-height)" : full ? "100%" : undefined,
+    justifyContent: full ? "center" : undefined,
     padding: vertical ? "var(--lb-padding-x) var(--lb-padding)" : "var(--lb-padding) var(--lb-padding-x)",
     maxWidth: "100%",
     maxHeight: "100%",
@@ -569,7 +596,7 @@ export function DockContainer() {
               ? "transform 260ms cubic-bezier(0.4, 0, 1, 1), opacity 220ms ease-in, filter 220ms ease-in"
               : "transform 460ms cubic-bezier(0.22, 1.18, 0.36, 1), opacity 260ms ease-out, filter 320ms ease-out"
           }, background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease, --lb-amb-1 600ms ease, --lb-amb-2 600ms ease, --lb-amb-3 600ms ease`,
-    background: glass ? (glassActive ? "transparent" : solid ? undefined : "rgba(22, 22, 26, 0.72)") : undefined,
+    background: glass ? (glassActive ? "transparent" : solid || !frameLate ? undefined : "rgba(22, 22, 26, 0.72)") : undefined,
     // The shader paints its own rim light; the CSS border is only for the fallback surface.
     borderColor: glass && glassActive ? "transparent" : undefined,
     backdropFilter: theme.usesGlassShader ? "none" : undefined,
@@ -594,6 +621,8 @@ export function DockContainer() {
         ref={pillRef}
         className={`lb-pill pointer-events-auto relative flex items-center${vertical ? " flex-col" : ""}${clear ? " lb-clear" : ""}`}
         data-orient={vertical ? "vertical" : undefined}
+        data-full={full ? position : undefined}
+        data-outline={settings?.barOutline === false ? "off" : undefined}
         data-ambient={ambient.length > 0 ? "on" : "off"}
         data-glass={glass && glassActive ? (solid ? "solid" : "live") : undefined}
         style={pillStyle}
