@@ -267,7 +267,8 @@ void main() {
   // Definition line just inside the white rim, only over bright desktops: a white window would
   // otherwise swallow the bright edge and the pill would lose its outline.
   float defLine = smoothstep(-2.4 * u_dpr, -1.6 * u_dpr, d) * (1.0 - smoothstep(-1.2 * u_dpr, -0.8 * u_dpr, d));
-  col *= 1.0 - defLine * 0.2 * smoothstep(0.45, 0.95, u_lum);
+  // A rim switched off (« Contour » off) takes this line with it.
+  col *= 1.0 - defLine * 0.2 * smoothstep(0.45, 0.95, u_lum) * step(0.001, u_rim);
   // Layer 2: thick-glass top lip lit from above, fading smoothly down the sides.
   col = mix(col, hl, pow(rimF, 1.3) * top * (1.0 - fresnel) * 0.34 * u_rim);
   // Polished-crystal sheen over the upper glass, and light bouncing back up the bottom lip.
@@ -745,6 +746,7 @@ export function LiquidGlassCanvas(props: {
       return;
     }
     rendererRef.current = renderer;
+    canvas.style.opacity = "0";
 
     let disposed = false;
     // GPU process reset (driver update or reset, DWM restart): every GL object is gone until the
@@ -813,6 +815,8 @@ export function LiquidGlassCanvas(props: {
       }
       if (ok !== hasFrame) {
         hasFrame = ok;
+        // Fades in over the CSS fallback (the pill's background eases out at the same pace) instead of popping.
+        canvas.style.opacity = ok ? "1" : "0";
         activeCb.current(ok);
       }
     };
@@ -947,7 +951,7 @@ export function LiquidGlassCanvas(props: {
     <canvas
       ref={canvasRef}
       className="pointer-events-none absolute"
-      style={{ left: -1 - PAD, top: -1 - PAD, width: `calc(100% + ${2 + 2 * PAD}px)`, height: `calc(100% + ${2 + 2 * PAD}px)` }}
+      style={{ left: -1 - PAD, top: -1 - PAD, width: `calc(100% + ${2 + 2 * PAD}px)`, height: `calc(100% + ${2 + 2 * PAD}px)`, transition: "opacity 220ms ease" }}
       aria-hidden
     />
   );
