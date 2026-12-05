@@ -164,19 +164,16 @@ function Toggle(props: Omit<Parameters<typeof LiquidGlassToggle>[0], "variant">)
 
 // ---------------------------------------------------------------- form primitives
 
-/** Bento card: molded glass (24 px radius, thick specular rim, `.lgs-glass`), a glass orb top-right. Rows sit on hairlines. */
+/** A group of settings: its heading on the canvas, the rows on hairlines under it (no card around it). */
 function Section(props: { title: string; description?: string; children: ReactNode; span?: 1 | 2; aside?: ReactNode }) {
   return (
-    <section
-      className="lgs-glass flex min-w-0 flex-col rounded-[24px] p-5"
-      style={{ gridColumn: props.span === 1 ? "span 1" : "1 / -1" }}
-    >
-      <div className="mb-1 flex items-start gap-2">
+    <section className="lgs-group flex min-w-0 flex-col" style={{ gridColumn: props.span === 1 ? "span 1" : "1 / -1" }}>
+      <div className="mb-2 flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="m-0 text-[13px] font-semibold">{props.title}</h3>
-          {props.description && <p className="m-0 mt-0.5 text-[11.5px] lb-muted">{props.description}</p>}
+          <h3 className="m-0 text-[15px] font-semibold tracking-[-0.01em]">{props.title}</h3>
+          {props.description && <p className="m-0 mt-1 max-w-[62ch] text-[12.5px] leading-[1.5] lb-muted">{props.description}</p>}
         </div>
-        {props.aside ?? <span className="lgs-orb" aria-hidden="true" />}
+        {props.aside}
       </div>
       <div className="flex flex-col gap-1.5">{props.children}</div>
     </section>
@@ -184,16 +181,16 @@ function Section(props: { title: string; description?: string; children: ReactNo
 }
 
 function Bento({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-2 gap-3">{children}</div>;
+  return <div className="grid grid-cols-2 gap-x-8 gap-y-10">{children}</div>;
 }
 
 
 function Row(props: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div data-setting={props.label} className="flex items-center gap-4 border-0 border-t border-solid py-2.5 first:border-t-0" style={{ borderColor: "var(--g-hair)" }}>
+    <div data-setting={props.label} className="flex items-center gap-6 border-0 border-t border-solid py-3" style={{ borderColor: "var(--g-hair)" }}>
       <div className="min-w-0 flex-1">
-        <div className="text-[12.5px]" style={{ overflowWrap: "anywhere" }}>{props.label}</div>
-        {props.hint && <div className="text-[11px] lb-muted">{props.hint}</div>}
+        <div className="text-[13.5px] font-medium" style={{ overflowWrap: "anywhere" }}>{props.label}</div>
+        {props.hint && <div className="mt-0.5 max-w-[62ch] text-[12px] leading-[1.45] lb-muted">{props.hint}</div>}
       </div>
       <div className="flex shrink-0 items-center gap-2">{props.children}</div>
     </div>
@@ -202,7 +199,7 @@ function Row(props: { label: string; hint?: string; children: ReactNode }) {
 
 function Segmented<T extends string>(props: { value: T; options: Array<{ value: T; label: string }>; onChange: (v: T) => void }) {
   return (
-    <div className="lgs-seg flex rounded-full p-[3px]" role="radiogroup">
+    <div className="lgs-seg flex rounded-[9px] p-[3px]" role="radiogroup">
       {props.options.map((o) => {
         const active = props.value === o.value;
         return (
@@ -210,7 +207,7 @@ function Segmented<T extends string>(props: { value: T; options: Array<{ value: 
             key={o.value}
             role="radio"
             aria-checked={active}
-            className="lb-focus whitespace-nowrap rounded-full border-none px-3 py-1 text-[12px]"
+            className="lb-focus whitespace-nowrap rounded-[6px] border-none px-3 py-[5px] text-[12.5px]"
             style={{ fontWeight: active ? 600 : 450, color: active ? "var(--lb-text)" : "var(--lb-muted)" }}
             onClick={() => props.onChange(o.value)}
           >
@@ -1087,7 +1084,7 @@ function ModulesTab({ s }: { s: Settings }) {
           if (defs.length === 0) return null;
           return (
             <div key={category} className="pt-1.5">
-              <div className="pb-0.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] lb-faint">{categoryLabel(category, i18n)}</div>
+              <div className="pb-0.5 text-[12px] font-medium lb-faint">{categoryLabel(category, i18n)}</div>
               {defs.map((def) => {
                 const Icon = def.icon;
                 const on = !disabled.includes(def.id);
@@ -1738,19 +1735,17 @@ export function SettingsModal() {
         <nav
           data-tauri-drag-region
           aria-label={t("settings.title")}
-          className="lgs-glass lgs-side relative m-3 flex w-[228px] shrink-0 flex-col gap-3 rounded-[20px] p-3"
+          className="lgs-side relative flex w-[236px] shrink-0 flex-col gap-4 px-3 pb-3 pt-4"
         >
           <div data-tauri-drag-region className="flex items-center gap-2 px-1 pt-0.5">
             <img src={appIconUrl(settings?.theme)} alt="" width={26} height={26} className="rounded-[7px]" draggable={false} />
-            <span data-tauri-drag-region className="text-[15px] font-bold tracking-tight">Lucent</span>
+            <span data-tauri-drag-region className="text-[16px] font-semibold tracking-[-0.02em]">Lucent</span>
             {version && (
-              <span className="rounded-full px-1.5 py-[1px] text-[10px] font-semibold tabular-nums lb-muted" style={{ background: "var(--g-hair)" }}>
-                v{version}
-              </span>
+              <span className="text-[12px] tabular-nums lb-faint">{version}</span>
             )}
           </div>
 
-          <label className="flex items-center gap-2 rounded-full px-3 py-1.5">
+          <label className="flex items-center gap-2 px-3 py-[7px]">
             <Search size={13} strokeWidth={2.4} className="shrink-0 lb-muted" />
             <input
               ref={searchRef}
@@ -1763,10 +1758,10 @@ export function SettingsModal() {
               }}
               placeholder={t("settings.search")}
               aria-label={t("settings.search")}
-              className="min-w-0 flex-1 border-none bg-transparent text-[12px] outline-none"
+              className="min-w-0 flex-1 border-none bg-transparent text-[13px] outline-none"
               style={{ color: "var(--lb-text)" }}
             />
-            <kbd className="shrink-0 rounded-md px-1.5 text-[10px] font-semibold lb-muted" style={{ background: "var(--g-hair)", fontFamily: "inherit" }}>
+            <kbd className="shrink-0 rounded-[5px] px-1.5 text-[11px] lb-faint" style={{ boxShadow: "inset 0 0 0 1px var(--g-hair)", fontFamily: "inherit" }}>
               Ctrl K
             </kbd>
           </label>
@@ -1774,55 +1769,55 @@ export function SettingsModal() {
           <div className="lb-thin-scroll -mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1">
             {settingHits.length > 0 && (
               <div data-testid="settings-hits" className="flex flex-col gap-0.5">
-                <div className="px-2 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] lb-faint">{t("settings.title")}</div>
+                <div className="lgs-nav-label">{t("settings.title")}</div>
                 {settingHits.map((hit) => (
                   <button
                     key={`${hit.tab}-${hit.label}`}
-                    className="lb-focus flex flex-col items-start rounded-[12px] border-none px-3 py-1.5 text-start"
+                    className="lgs-nav-item lb-focus flex flex-col items-start border-none px-3 py-1.5 text-start"
                     style={{ background: "transparent", color: "var(--lb-text)" }}
                     onClick={() => jumpTo(hit)}
                   >
-                    <span className="w-full truncate text-[12.5px] font-semibold">{t(hit.label)}</span>
-                    <span className="w-full truncate text-[10.5px] lb-muted">{t(TABS.find((x) => x.id === hit.tab)?.label ?? "settings.title")}</span>
+                    <span className="w-full truncate text-[13px] font-medium">{t(hit.label)}</span>
+                    <span className="w-full truncate text-[11.5px] lb-muted">{t(TABS.find((x) => x.id === hit.tab)?.label ?? "settings.title")}</span>
                   </button>
                 ))}
               </div>
             )}
             {widgetHits.length > 0 && (
               <div data-testid="settings-widget-hits" className="flex flex-col gap-0.5">
-                <div className="px-2 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] lb-faint">{t("settings.tab.widgets")}</div>
+                <div className="lgs-nav-label">{t("settings.tab.widgets")}</div>
                 {widgetHits.map((w) => (
                   <button
                     key={w.id}
-                    className="lb-focus flex flex-col items-start rounded-[12px] border-none px-3 py-1.5 text-start"
+                    className="lgs-nav-item lb-focus flex flex-col items-start border-none px-3 py-1.5 text-start"
                     style={{ background: "transparent", color: "var(--lb-text)" }}
                     onClick={() => void ipc.openWindow("picker").catch(() => undefined)}
                   >
-                    <span className="w-full truncate text-[12.5px] font-semibold">{widgetName(w, i18n)}</span>
-                    <span className="w-full truncate text-[10.5px] lb-muted">{widgetDescription(w, i18n)}</span>
+                    <span className="w-full truncate text-[13px] font-medium">{widgetName(w, i18n)}</span>
+                    <span className="w-full truncate text-[11.5px] lb-muted">{widgetDescription(w, i18n)}</span>
                   </button>
                 ))}
               </div>
             )}
             {nav.map((g) => (
               <div key={g.group} className="flex flex-col gap-0.5">
-                <div className="px-2 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] lb-faint">{t(g.group)}</div>
+                <div className="lgs-nav-label">{t(g.group)}</div>
                 {g.items.map(({ id, label, icon: Icon }) => {
                   const active = tab === id;
                   return (
                     <button
                       key={id}
                       aria-current={active ? "page" : undefined}
-                      className={`lb-focus flex items-center gap-2.5 rounded-full border-none px-3 py-[7px] text-start text-[12.5px]${active ? " lb-glass-capsule" : ""}`}
-                      style={active ? { color: "var(--lb-text)", fontWeight: 650 } : { background: "transparent", color: "var(--lb-text)", fontWeight: 450 }}
+                      className="lgs-nav-item lb-focus flex items-center gap-2.5 border-none px-3 py-[7px] text-start text-[13px]"
+                      style={{ color: active ? "var(--lb-text)" : "var(--lb-muted)", fontWeight: active ? 600 : 450 }}
                       onClick={() => setTab(id)}
                     >
-                      <Icon size={15} strokeWidth={active ? 2.5 : 2.1} style={{ color: active ? "var(--set-accent)" : "var(--lb-muted)" }} />
+                      <Icon size={16} strokeWidth={active ? 2.2 : 1.9} style={{ color: active ? "var(--lb-text)" : "var(--lb-faint)" }} />
                       <span className="min-w-0 flex-1 truncate">{t(label)}</span>
                       {badges[id] && (
                         <span
-                          className="shrink-0 rounded-full px-1.5 text-[10px] font-semibold tabular-nums"
-                          style={{ background: active ? "color-mix(in oklch, var(--set-accent) 16%, transparent)" : "var(--g-hair)", color: active ? "var(--set-accent)" : "var(--lb-muted)" }}
+                          className="shrink-0 text-[12px] tabular-nums"
+                          style={{ color: "var(--lb-faint)" }}
                         >
                           {badges[id]}
                         </span>
@@ -1838,15 +1833,15 @@ export function SettingsModal() {
 
         {/* ------------------------------------------------ bento canvas */}
         <div className="lgs-main relative flex min-w-0 flex-1 flex-col">
-          <div data-tauri-drag-region className="flex items-center gap-3 pb-3 ps-6 pe-4 pt-5">
-            <h2 data-tauri-drag-region className="m-0 min-w-0 flex-1 truncate text-[20px] font-bold tracking-tight" style={{ textShadow: "var(--g-title-shadow)" }}>
+          <div data-tauri-drag-region className="flex items-center gap-3 pb-6 ps-10 pe-4 pt-7">
+            <h2 data-tauri-drag-region className="m-0 min-w-0 flex-1 truncate text-[24px] font-semibold tracking-[-0.02em]">
               {t(current?.label ?? "settings.title")}
             </h2>
             <button className="lb-icon-btn h-8 w-8" onClick={() => void ipc.closeWindow("settings")} aria-label={t("common.close")}>
               <X size={16} />
             </button>
           </div>
-          <div className="lb-thin-scroll flex-1 overflow-y-auto pb-20 ps-2 pe-4">
+          <div className="lb-thin-scroll flex-1 overflow-y-auto pb-10 ps-10 pe-10">
             {!settings ? (
               <div className="py-10 text-center lb-muted">{t("common.loading")}</div>
             ) : tab === "general" ? (
@@ -1872,10 +1867,10 @@ export function SettingsModal() {
 
           {/* floating action / status bar */}
           <div
-            className="lgs-glass absolute bottom-3 start-2 end-4 flex items-center gap-3 rounded-full py-1.5 ps-1.5 pe-4"
+            className="lgs-foot flex items-center gap-3 border-0 border-t border-solid py-2.5 ps-10 pe-6"
           >
             <button
-              className={`${confirmReset ? "lgs-danger" : "lgs-btn"} lb-focus rounded-full border-none px-3 py-1.5 text-[12px] font-semibold`}
+              className={`${confirmReset ? "lgs-danger" : "lgs-btn"} lb-focus rounded-[8px] border-none px-3 py-1.5 text-[12.5px] font-medium`}
               disabled={!settings}
               onClick={() => {
                 if (!confirmReset) return setConfirmReset(true);
@@ -1885,8 +1880,8 @@ export function SettingsModal() {
             >
               {confirmReset ? t("settings.resetConfirm") : t("settings.resetDefaults")}
             </button>
-            <span className="min-w-0 flex-1 truncate text-[11.5px] lb-faint">{confirmReset ? t("settings.resetScope") : ""}</span>
-            <span className="flex shrink-0 items-center gap-1.5 text-[11.5px]" role="status" style={{ color: saving ? "var(--lb-muted)" : "var(--lb-green)" }}>
+            <span className="min-w-0 flex-1 truncate text-[12px] lb-faint">{confirmReset ? t("settings.resetScope") : ""}</span>
+            <span className="flex shrink-0 items-center gap-1.5 text-[12px]" role="status" style={{ color: "var(--lb-faint)" }}>
               {saving ? <RefreshCw size={12} className="animate-spin" /> : <Check size={12} strokeWidth={2.8} />}
               {saving ? t("common.saving") : t("settings.allSaved")}
             </span>
