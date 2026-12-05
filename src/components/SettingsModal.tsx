@@ -469,6 +469,10 @@ function GeneralTab({ s }: { s: Settings }) {
             />
           </Row>
         )}
+        {!(s.fullWidth && (s.position === "bottom" || s.position === "top")) && <DockOffset value={s.dockOffset ?? 10} />}
+        <ScreenPicker s={s} />
+      </Section>
+      <Section title={t("settings.visibilityGroup")}>
         <Row label={t("settings.visibility")} hint={t("settings.autoHideDockHint")}>
           <Segmented
             value={s.autoHideDock ? "auto" : "always"}
@@ -490,8 +494,6 @@ function GeneralTab({ s }: { s: Settings }) {
             onChange={(v) => update((x) => ({ ...x, windowOverlap: v, autoHideDock: v === "reserve" ? false : x.autoHideDock }))}
           />
         </Row>
-        {!(s.fullWidth && (s.position === "bottom" || s.position === "top")) && <DockOffset value={s.dockOffset ?? 10} />}
-        <ScreenPicker s={s} />
         {s.autoHideDock && (
           <Row label={t("settings.visibleOnDesktop")} hint={t("settings.visibleOnDesktopHint")}>
             <Toggle label={t("settings.visibleOnDesktop")} checked={s.dockVisibleOnDesktop} onChange={(v) => update((x) => ({ ...x, dockVisibleOnDesktop: v }))} />
@@ -505,6 +507,8 @@ function GeneralTab({ s }: { s: Settings }) {
             <Toggle label={t("settings.fullscreenDwell")} checked={s.fullscreenDwellReveal} onChange={(v) => update((x) => ({ ...x, fullscreenDwellReveal: v }))} />
           </Row>
         )}
+      </Section>
+      <Section title={t("settings.animations")}>
         <Row label={t("settings.macosWindowAnimation")} hint={t("settings.macosWindowAnimationHint")}>
           <Toggle label={t("settings.macosWindowAnimation")} checked={s.macosWindowAnimation} onChange={(v) => update((x) => ({ ...x, macosWindowAnimation: v }))} />
         </Row>
@@ -525,6 +529,8 @@ function GeneralTab({ s }: { s: Settings }) {
             </div>
           </Row>
         )}
+      </Section>
+      <Section title={t("settings.startupKeys")}>
         <Row label={t("settings.launchAtLogin")}>
           <Toggle label={t("settings.launchAtLogin")} checked={s.launchAtLogin} onChange={(v) => update((x) => ({ ...x, launchAtLogin: v }))} />
         </Row>
