@@ -122,7 +122,7 @@ function BurnChart({ id, tier, now }: { id: ProviderId; tier: UsageTier; now: nu
         <circle cx={x(now)} cy={y(tier.percent)} r={8} fill={GREEN} opacity={0.22} />
         <circle cx={x(now)} cy={y(tier.percent)} r={3.6} fill={GREEN} />
       </svg>
-      <div className="flex items-baseline gap-2 text-[11px]">
+      <div className="flex items-baseline gap-2 text-[12px]">
         <span className="shrink-0 tabular-nums lb-faint">{when(p.start)}</span>
         <span className="min-w-0 flex-1 truncate text-end" style={{ color: p.outAt ? CORAL : "var(--lb-muted)" }}>{summary}</span>
       </div>
@@ -171,7 +171,7 @@ function UsageDetail({ id, name, data, now, onClose }: { id: ProviderId; name: s
         <BrandGlyph id={id} size={26} />
         <span className="text-[14px] font-bold">{name}</span>
         {data.plan && (
-          <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize" style={{ background: "var(--lb-card-hover)" }}>
+          <span className="rounded-full px-2 py-0.5 text-[12.5px] font-semibold capitalize" style={{ background: "var(--lb-card-hover)" }}>
             {data.plan}
           </span>
         )}
@@ -182,7 +182,7 @@ function UsageDetail({ id, name, data, now, onClose }: { id: ProviderId; name: s
       </div>
 
       <section className="flex flex-col gap-2.5">
-        <h4 className="m-0 text-[10.5px] font-semibold uppercase tracking-[0.08em] lb-faint">{t("ai.section.usage")}</h4>
+        <h4 className="m-0 text-[12px] font-medium lb-faint">{t("ai.section.usage")}</h4>
         {data.tiers.map((tier) => {
           const p = projection(tier, now);
           const balance = tier.key === "credits" && data.balance !== undefined ? t("ai.left", { amount: formatMoney(data.balance, data.currency ?? "USD") }) : null;
@@ -191,7 +191,7 @@ function UsageDetail({ id, name, data, now, onClose }: { id: ProviderId; name: s
             <div key={tier.key} className="flex flex-col gap-1">
               <div className="flex items-baseline gap-2 text-[12.5px]">
                 <span className="font-semibold">{td(`tier.${tier.key}`, tier.label)}</span>
-                <span className="min-w-0 flex-1 truncate text-end text-[11.5px]" style={{ color: p?.outAt ? "var(--lb-amber)" : "var(--lb-muted)" }}>
+                <span className="min-w-0 flex-1 truncate text-end text-[12px]" style={{ color: p?.outAt ? "var(--lb-amber)" : "var(--lb-muted)" }}>
                   {note}
                 </span>
                 <span className="w-[38px] shrink-0 text-end font-bold tabular-nums">{formatPercent(tier.percent)}</span>
@@ -204,7 +204,7 @@ function UsageDetail({ id, name, data, now, onClose }: { id: ProviderId; name: s
 
       {chart && (
         <section className="flex flex-col gap-2 rounded-lg p-2.5" style={{ background: "var(--lb-card)" }}>
-          <h4 className="m-0 text-[10.5px] font-semibold uppercase tracking-[0.08em] lb-faint">
+          <h4 className="m-0 text-[12px] font-medium lb-faint">
             {chart.windowSeconds && chart.windowSeconds >= 6 * 86_400 ? t("ai.section.week") : t("ai.section.window")}
           </h4>
           <BurnChart id={id} tier={chart} now={now} />
@@ -213,9 +213,9 @@ function UsageDetail({ id, name, data, now, onClose }: { id: ProviderId; name: s
 
       <section className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <h4 className="m-0 text-[10.5px] font-semibold uppercase tracking-[0.08em] lb-faint">{t("ai.section.subscription")}</h4>
+          <h4 className="m-0 text-[12px] font-medium lb-faint">{t("ai.section.subscription")}</h4>
           <div className="truncate text-[12.5px] font-semibold capitalize">{data.plan ?? t("ai.planUnknown")}</div>
-          <div className="text-[11px] lb-faint">{t("ai.sourceCaption", { name })}</div>
+          <div className="text-[12px] lb-faint">{t("ai.sourceCaption", { name })}</div>
         </div>
         <button
           className="lb-focus flex shrink-0 items-center gap-1.5 rounded-full border-none px-3 py-1.5 text-[12px] font-semibold"

@@ -1310,11 +1310,12 @@ html[data-preview="on"] .lb-mag-label {
   --lb-red: #f87171;
   --lb-amber: #fbbf24;
   --g-hair: rgb(255 255 255 / 0.1);
-  --g-title-shadow: 0 1px 3px rgb(0 0 0 / 0.65);
+  --g-title-shadow: none;
   /* Set per frame by PanelBackdrop from the desktop's luminance; these are the first-frame defaults. */
   --g-dim: 0.8;
   --g-veil: 0.2;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  /* One ease for every settings transition: quick in, gentle settle. */
+  --lgs-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .lgs[data-backdrop="none"] {
   background: rgb(12 14 19 / 0.94);
@@ -1329,41 +1330,53 @@ html[data-preview="on"] .lb-mag-label {
   pointer-events: none;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.2);
 }
-.lgs-glass {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02));
-  backdrop-filter: blur(3px) saturate(150%) brightness(var(--g-dim, 0.8));
-  border: 1px solid rgb(255 255 255 / 0.16);
-  box-shadow:
-    0 16px 40px -8px rgb(0 0 0 / 0.45),
-    inset 0 1px 0 rgb(255 255 255 / 0.24),
-    inset 1px 0 0 rgb(255 255 255 / 0.06),
-    inset 0 -1px 0 rgb(255 255 255 / 0.04),
-    inset 0 0 22px rgb(160 200 255 / 0.07);
-}
 /* Readability: matte, nearly opaque surfaces so labels never compete with a bright or busy wallpaper.
-   Slate text tokens hold >= 7:1 (AAA) on every surface below. */
+   Slate text tokens hold >= 7:1 (AAA) on every surface below. The sidebar keeps a light frost of the desktop
+   (Lucent's signature); the canvas is flat. One hairline between them, no floating panels or cards. */
 .lgs-main,
 .lgs-side {
   --lb-text: #f8fafc;
   --lb-muted: #cbd5e1;
   --lb-faint: #a8b3c4;
-  backdrop-filter: blur(32px) saturate(1.2);
 }
 .lgs-main {
-  margin-block: 12px;
-  margin-inline-end: 12px;
-  border-radius: 20px;
-  background: rgb(14 16 22 / 0.94);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  background: rgb(14 16 22 / 0.96);
 }
 .lgs .lgs-side {
-  background: rgb(20 23 31 / 0.9);
-  border-color: rgb(255 255 255 / 0.14);
+  background: rgb(20 23 31 / 0.82);
+  backdrop-filter: blur(32px) saturate(1.2);
+  border-inline-end: 1px solid var(--g-hair);
 }
-.lgs-main .lgs-glass {
-  background: rgb(28 32 42 / 0.92);
-  backdrop-filter: none;
-  border: 1px solid rgb(255 255 255 / 0.14);
+.lgs-foot {
+  border-color: var(--g-hair);
+}
+/* Sidebar: sentence-case group labels and flat rows; the current page is a quiet fill with an ink bar. */
+.lgs-nav-label {
+  padding: 0 12px 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lb-faint);
+}
+.lgs-nav-item {
+  position: relative;
+  border-radius: 8px;
+  background: transparent;
+  transition: background-color 150ms var(--lgs-ease), color 150ms var(--lgs-ease);
+}
+.lgs-nav-item:hover {
+  background: color-mix(in oklch, var(--lb-text) 5%, transparent);
+}
+.lgs-nav-item[aria-current="page"] {
+  background: color-mix(in oklch, var(--lb-text) 9%, transparent);
+}
+.lgs-nav-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--lb-text);
 }
 
 /* Start menu glass (SystemMenu `MenuGlass`): the captured desktop behind the card, frosted like Windows'
@@ -1393,27 +1406,19 @@ html[data-preview="on"] .lb-mag-label {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 24px rgb(255 255 255 / 0.05);
 }
 
-/* Small circular glass indicator in a card's top-right corner. */
-.lgs-orb {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  border: 1px solid rgb(255 255 255 / 0.3);
-  background: rgb(255 255 255 / 0.05);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
-}
-/* Recessed pill fields: inputs, selects, and labels wrapping a transparent input (searches). */
+/* Fields: a faint fill and one hairline, 8 px radius (no recess, no inset shadow). */
 .lgs :is(input:not([type="range"], [type="checkbox"], [type="color"], .bg-transparent), select, textarea),
 .lgs label:has(> input.bg-transparent) {
   border: 0;
-  border-radius: 9999px;
-  background: rgb(0 0 0 / 0.28);
+  border-radius: 8px;
+  background: color-mix(in oklch, var(--lb-text) 5%, transparent);
   color: var(--lb-text);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 1px var(--g-hair);
+  transition: box-shadow 150ms var(--lgs-ease);
 }
-.lgs textarea {
-  border-radius: 16px;
+.lgs :is(input, select, textarea):focus-visible,
+.lgs label:has(> input.bg-transparent:focus-visible) {
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--lb-text) 40%, transparent);
 }
 .lgs select option {
   color: #0f172a;
@@ -1421,73 +1426,70 @@ html[data-preview="on"] .lb-mag-label {
 .lgs ::placeholder {
   color: var(--lb-faint);
 }
-/* Segmented control: recessed track, the active option a lit glass pill with a mint edge. */
+/* Segmented control: one quiet track, the chosen option a solid step lighter (contrast, not colour). */
 .lgs-seg {
-  background: rgb(0 0 0 / 0.25);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.08);
+  background: color-mix(in oklch, var(--lb-text) 6%, transparent);
 }
 .lgs-seg > button {
   background: transparent;
-  transition: scale 140ms ease;
+  transition: background-color 150ms var(--lgs-ease), color 150ms var(--lgs-ease);
 }
-.lgs-seg > button[aria-checked="true"],
-.lgs .lb-glass-capsule {
-  background: rgb(255 255 255 / 0.1);
-  box-shadow: 0 0 0 1px rgb(134 239 172 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.2), 0 4px 14px -4px rgb(0 0 0 / 0.5);
+.lgs-seg > button[aria-checked="true"] {
+  background: color-mix(in oklch, var(--lb-text) 16%, transparent);
 }
-/* Buttons: clear glass secondary, gel-glass primary / violet / danger. */
-.lgs-btn,
-.lgs-primary,
-.lgs-violet,
-.lgs-danger {
+/* One button system: a hairline secondary and a solid ink primary; danger is the only coloured fill.
+   Hover lifts 1 px, press sinks 1 px; no scale-up, gradient or glow. */
+.lgs :is(.lgs-btn, .lgs-primary, .lgs-violet, .lgs-danger) {
   border: 0;
-  border-radius: 9999px;
-  transition: scale 140ms ease;
+  border-radius: 8px;
+  text-shadow: none;
+  transition:
+    translate 150ms var(--lgs-ease),
+    scale 90ms var(--lgs-ease),
+    background-color 150ms var(--lgs-ease);
 }
-.lgs-btn:hover:not(:disabled),
-.lgs-primary:hover:not(:disabled),
-.lgs-violet:hover:not(:disabled),
-.lgs-danger:hover:not(:disabled),
-.lgs-seg > button:hover:not(:disabled) {
-  scale: 1.02;
+.lgs :is(.lgs-btn, .lgs-primary, .lgs-violet, .lgs-danger):hover:not(:disabled) {
+  translate: 0 -1px;
+}
+.lgs :is(.lgs-btn, .lgs-primary, .lgs-violet, .lgs-danger):active:not(:disabled) {
+  translate: 0 1px;
+  scale: 0.985;
+}
+.lgs :is(.lgs-btn, .lgs-primary, .lgs-violet, .lgs-danger):disabled {
+  opacity: 0.45;
 }
 .lgs-btn {
-  background: rgb(255 255 255 / 0.08);
+  background: transparent;
   color: var(--lb-text);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--lb-text) 18%, transparent);
+}
+.lgs-btn:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--lb-text) 6%, transparent);
 }
 .lgs-primary,
-.lgs-violet,
-.lgs-danger {
-  color: #fff;
-  text-shadow: none;
-}
-.lgs-primary {
-  background: linear-gradient(180deg, #2563eb, #1d4ed8);
-  box-shadow: inset 0 2px 3px rgb(255 255 255 / 0.5), inset 0 -2px 4px rgb(30 58 138 / 0.4), 0 8px 20px rgb(37 99 235 / 0.35);
-}
 .lgs-violet {
-  background: linear-gradient(180deg, #7c3aed, #6d28d9);
-  box-shadow: inset 0 2px 3px rgb(255 255 255 / 0.45), inset 0 -2px 4px rgb(76 29 149 / 0.4), 0 8px 20px rgb(124 58 237 / 0.35);
+  background: var(--lb-text);
+  color: #0e1016;
+  box-shadow: none;
 }
 .lgs-danger {
-  background: linear-gradient(180deg, #dc2626, #b91c1c);
-  box-shadow: inset 0 2px 3px rgb(255 255 255 / 0.45), inset 0 -2px 4px rgb(127 29 29 / 0.4), 0 8px 20px rgb(220 38 38 / 0.3);
+  background: #dc2626;
+  color: #fff;
+  box-shadow: none;
 }
 /* Window-motion cards and their mini stage, as clear glass inside the panel. */
 .lgs .lgw-choice {
-  border: 1px solid rgb(255 255 255 / 0.14);
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02));
+  border: 1px solid var(--g-hair);
+  background: transparent;
   color: var(--lb-text);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 6px 16px -6px rgb(0 0 0 / 0.5);
 }
 .lgs .lgw-choice[aria-checked="true"] {
-  border-color: rgb(134 239 172 / 0.55);
-  background: linear-gradient(180deg, rgb(134 239 172 / 0.14), rgb(255 255 255 / 0.03));
+  border-color: color-mix(in oklch, var(--lb-text) 55%, transparent);
+  background: color-mix(in oklch, var(--lb-text) 7%, transparent);
 }
 .lgs .lgw-stage {
   background: rgb(0 0 0 / 0.3);
-  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 0 0 1px var(--g-hair);
 }
 .lgs .lgw-dock {
   background: rgb(255 255 255 / 0.18);
@@ -1533,14 +1535,11 @@ html[data-preview="on"] .lb-mag-label {
   backdrop-filter: none;
 }
 :is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-main {
-  background: color-mix(in oklch, var(--lb-surface), var(--th-ink) 4%);
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-ink) 8%, transparent);
+  background: color-mix(in oklch, var(--lb-surface), var(--th-ink) 3%);
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lgs-side,
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-main .lgs-glass {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lgs-side {
   background: color-mix(in oklch, var(--lb-surface), var(--th-ink) 7%);
-  border: 1px solid color-mix(in oklch, var(--th-ink) 10%, transparent);
-  box-shadow: none;
+  backdrop-filter: none;
 }
 :is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs :is(input:not([type="range"], [type="checkbox"], [type="color"], .bg-transparent), select, textarea),
 :is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs label:has(> input.bg-transparent),
@@ -1549,23 +1548,17 @@ html[data-preview="on"] .lb-mag-label {
   background: color-mix(in oklch, var(--th-ink) 7%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-ink) 10%, transparent);
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-seg > button[aria-checked="true"],
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lb-glass-capsule {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-seg > button[aria-checked="true"] {
   background: var(--lb-surface);
-  box-shadow: 0 0 0 1px color-mix(in oklch, var(--th-ink) 22%, transparent);
-}
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-btn {
-  background: color-mix(in oklch, var(--th-ink) 7%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-ink) 14%, transparent);
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-primary {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-btn {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-ink) 14%, transparent);
+}
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) :is(.lgs-primary, .lgs-violet) {
   background: var(--th-ink);
   color: var(--lb-surface);
-  box-shadow: none;
-}
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-orb {
-  border-color: color-mix(in oklch, var(--th-ink) 30%, transparent);
-  background: transparent;
   box-shadow: none;
 }
 :is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lgw-choice {

@@ -103,13 +103,13 @@ export function CitySearch({ onDone }: { onDone: () => void }) {
           style={{ color: "var(--lb-text)" }}
         />
       </label>
-      {error && <div className="px-1 text-[11.5px]" style={{ color: "var(--lb-amber)" }}>{error}</div>}
+      {error && <div className="px-1 text-[12px]" style={{ color: "var(--lb-amber)" }}>{error}</div>}
       {places.map((p) => (
         <button key={`${p.latitude},${p.longitude}`} className="lb-row lb-focus flex items-center gap-2 rounded-lg border-none bg-transparent px-2 py-1.5 text-start" onClick={() => pick(p)}>
           <MapPin size={13} strokeWidth={2.4} className="shrink-0 lb-muted" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[12.5px] font-semibold">{p.name}</span>
-            <span className="block truncate text-[11px] lb-muted">{[p.admin, p.country].filter(Boolean).join(", ")}</span>
+            <span className="block truncate text-[12px] lb-muted">{[p.admin, p.country].filter(Boolean).join(", ")}</span>
           </span>
         </button>
       ))}
@@ -132,8 +132,8 @@ function Forecast({ d }: { d: WeatherData }) {
       </div>
       <div className="grid grid-cols-7 gap-0.5 rounded-lg px-1 py-2" style={{ background: "var(--lb-card)" }}>
         {hours.map((h, i) => (
-          <div key={h.time} className="flex flex-col items-center gap-1 text-[11px]">
-            <span className="whitespace-nowrap lb-muted" style={{ fontWeight: i === 0 ? 650 : 450 }}>{i === 0 ? t("weather.now") : formatHour(new Date(h.time))}</span>
+          <div key={h.time} className="flex min-w-0 flex-col items-center gap-1 text-[12px]">
+            <span className="max-w-full truncate lb-muted" style={{ fontWeight: i === 0 ? 650 : 450 }}>{i === 0 ? t("weather.now") : formatHour(new Date(h.time))}</span>
             <WeatherGlyph code={h.code} size={16} />
             <span className="font-semibold tabular-nums">{deg(h.temp)}</span>
           </div>
@@ -203,7 +203,7 @@ export function WeatherWidget({ span }: WidgetProps) {
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1 truncate text-[14px] font-bold">{d.city}</div>
-            <button className="lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold" style={{ background: "var(--lb-card)", color: "var(--lb-accent)" }} onClick={() => setSearching((s) => !s)}>
+            <button className="lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[12.5px] font-semibold" style={{ background: "var(--lb-card)", color: "var(--lb-accent)" }} onClick={() => setSearching((s) => !s)}>
               {searching ? t("common.done") : t("weather.change")}
             </button>
             <button className="lb-icon-btn h-7 w-7 shrink-0" aria-label={t("common.close")} onClick={() => setOpen(false)}>

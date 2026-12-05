@@ -66,12 +66,12 @@ function ClipRow(props: { item: ClipItem; onPaste: () => void; onPin: () => void
         {item.kind === "image" && item.thumb ? (
           <span className="flex items-center gap-2">
             <img src={item.thumb} alt={t("clipboard.image", { w: item.width, h: item.height })} draggable={false} className="max-h-[72px] max-w-[160px] rounded-md object-contain" style={{ background: "var(--lb-track)" }} />
-            <span className="text-[11px] tabular-nums lb-muted">{item.width} × {item.height}</span>
+            <span className="text-[12px] tabular-nums lb-muted">{item.width} × {item.height}</span>
           </span>
         ) : (
           <span className="line-clamp-2 whitespace-pre-wrap break-words text-[12.5px] leading-snug">{item.text}</span>
         )}
-        <span className="mt-0.5 block text-[10.5px] tabular-nums lb-faint">
+        <span className="mt-0.5 block text-[12px] tabular-nums lb-faint">
           {when(item.at)}
           {item.kind === "text" && item.chars > item.text.length ? ` · ${t("clipboard.chars", { n: item.chars })}` : ""}
         </span>
@@ -127,7 +127,7 @@ export function ClipboardWidget({ span, preview }: WidgetProps) {
     />
   );
   const sectionLabel = (text: string) => (
-    <div className="px-1.5 pb-0.5 pt-1.5 text-[10.5px] font-semibold uppercase tracking-wide lb-faint">{text}</div>
+    <div className="px-1.5 pb-0.5 pt-1.5 text-[12px] font-medium lb-faint">{text}</div>
   );
 
   const shownError = error ?? loadError;
@@ -158,12 +158,12 @@ export function ClipboardWidget({ span, preview }: WidgetProps) {
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="font-semibold">{t("widget.clipboard.name")}</span>
           {recent.length > 0 && (
-            <button className="lb-icon-btn rounded-md px-2 py-0.5 text-[11.5px] lb-muted" onClick={() => act(ipc.clipboardClear())}>
+            <button className="lb-icon-btn rounded-md px-2 py-0.5 text-[12.5px] lb-muted" onClick={() => act(ipc.clipboardClear())}>
               {t("clipboard.clear")}
             </button>
           )}
         </div>
-        {shownError && <div className="mb-1 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{shownError}</div>}
+        {shownError && <div className="mb-1 text-[12px]" style={{ color: "var(--lb-red)" }}>{shownError}</div>}
         {items.length === 0 ? (
           <div className="px-1.5 py-6 text-center text-[12px] lb-muted">{t("clipboard.emptyHint")}</div>
         ) : (
@@ -174,7 +174,7 @@ export function ClipboardWidget({ span, preview }: WidgetProps) {
             {recent.map(row)}
           </div>
         )}
-        <div className="mt-1.5 px-1.5 text-[10.5px] leading-snug lb-faint">{t("clipboard.privacy")}</div>
+        <div className="mt-1.5 px-1.5 text-[12px] leading-snug lb-faint">{t("clipboard.privacy")}</div>
       </Popover>
     </>
   );
