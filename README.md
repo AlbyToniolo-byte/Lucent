@@ -12,7 +12,7 @@ Fork de [Ayoub-Yone/Lucent](https://github.com/Ayoub-Yone/Lucent) (ex WinGlass)
 
 Pinned and open apps, built-in search, music, calendar, AI usage, system stats, volume and clock in a single bar.
 
-Télécharge `Lucent_<version>_x64-setup.exe` dans la dernière [release](https://github.com/AlbyToniolo-byte/WinGlass/releases/latest).
+Télécharge `Lucent_<version>_x64-setup.exe` dans la dernière [release](https://github.com/AlbyToniolo-byte/Lucent/releases/latest).
 L'application n'est pas signée : à l'avertissement SmartScreen, clique sur **Informations complémentaires**, puis **Exécuter quand même**.
 ![Widgets: search, music, calendar, AI usage, CPU, volume, clock](docs/lucent-widgets.png)
 
