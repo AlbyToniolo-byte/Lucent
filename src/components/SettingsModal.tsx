@@ -314,7 +314,7 @@ function RadialDial(props: { label: string; value: number; min: number; max: num
         <text x={C} y={C - 2} textAnchor="middle" fontSize={26} fontWeight={650} fill="var(--lb-text)" style={{ fontVariantNumeric: "tabular-nums" }}>
           {format(value)}
         </text>
-        <text x={C} y={C + 16} textAnchor="middle" fontSize={10.5} fill="var(--lb-muted)">
+        <text x={C} y={C + 16} textAnchor="middle" fontSize={12} fill="var(--lb-muted)">
           {label}
         </text>
       </svg>
@@ -366,7 +366,7 @@ function DockOffset({ value }: { value: number }) {
         onBlur={commit}
         style={{ accentColor: "var(--set-accent)" }}
       />
-      <p className="m-0 text-[11px] lb-muted">{t("settings.dockOffsetHint")}</p>
+      <p className="m-0 text-[12px] lb-muted">{t("settings.dockOffsetHint")}</p>
     </div>
   );
 }
@@ -482,7 +482,7 @@ function GeneralTab({ s }: { s: Settings }) {
         <div className="pt-1">
           <Segmented value={s.taskbarMode} options={taskbarOptions} onChange={(mode) => void ipc.setTaskbarMode(mode)} />
         </div>
-        <p className="m-0 text-[11px] lb-muted">
+        <p className="m-0 text-[12px] lb-muted">
           {s.taskbarMode === "completely_hidden" ? t("settings.taskbar.hintHidden") : s.taskbarMode === "auto_hide" ? t("settings.taskbar.hintAutoHide") : t("settings.taskbar.hintKeep")}
         </p>
       </Section>
@@ -513,7 +513,7 @@ function GeneralTab({ s }: { s: Settings }) {
             ]}
             onChange={(v) => update((x) => ({ ...x, timeFormat: v }))}
           />
-          <p className="m-0 text-[11px] lb-muted">{t("settings.timeFormatHint")}</p>
+          <p className="m-0 text-[12px] lb-muted">{t("settings.timeFormatHint")}</p>
         </div>
       </Section>
       <UpdatesSection />
@@ -621,7 +621,7 @@ function AppearanceTab({ s }: { s: Settings }) {
                     transition: "outline-color 200ms",
                   }}
                 />
-                <span className="line-clamp-2 w-full text-center text-[11px] leading-tight" style={{ fontWeight: active ? 650 : 450, color: active ? "var(--lb-text)" : "var(--lb-muted)" }}>
+                <span className="line-clamp-2 w-full text-center text-[12px] leading-[1.3]" style={{ fontWeight: active ? 650 : 450, color: active ? "var(--lb-text)" : "var(--lb-muted)" }}>
                   {t(`theme.${id}.name`)}
                 </span>
               </button>
@@ -649,7 +649,7 @@ function AppearanceTab({ s }: { s: Settings }) {
             }}
             style={{ accentColor: "var(--set-accent)" }}
           />
-          <div className="flex justify-between text-[10.5px] lb-muted">
+          <div className="flex justify-between text-[12px] lb-muted">
             <span>{t("frost.clear")}</span>
             <span>{t("frost.frosted")}</span>
           </div>
@@ -740,7 +740,7 @@ function AppOrderSection({ s }: { s: Settings }) {
       title={t("settings.appOrder")}
       description={t("settings.appOrderHint")}
       aside={
-        <button className="lgs-btn lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold disabled:opacity-40" disabled={!s.appOrder?.length} onClick={() => update((x) => ({ ...x, appOrder: [] }))}>
+        <button className="lgs-btn lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[12.5px] font-semibold disabled:opacity-40" disabled={!s.appOrder?.length} onClick={() => update((x) => ({ ...x, appOrder: [] }))}>
           {t("settings.appOrderReset")}
         </button>
       }
@@ -749,7 +749,7 @@ function AppOrderSection({ s }: { s: Settings }) {
       <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
         {ordered.map((a, i) => (
           <li key={a.id} className="flex items-center gap-2.5 rounded-lg px-1 py-1" style={{ opacity: max > 0 && i >= max ? 0.45 : 1 }}>
-            <span className="w-5 shrink-0 text-end text-[11px] tabular-nums lb-muted">{i + 1}</span>
+            <span className="w-5 shrink-0 text-end text-[12px] tabular-nums lb-muted">{i + 1}</span>
             <AppIcon iconKey={a.iconKey} size={20} />
             <span className="min-w-0 flex-1 truncate text-[12.5px]">{a.name}</span>
             <button className={arrow} disabled={i === 0} aria-label={t("settings.moveUp", { name: a.name })} title={t("settings.moveUp", { name: a.name })} onClick={() => move(i, i - 1)}>
@@ -815,7 +815,7 @@ function WidgetsTab({ s }: { s: Settings }) {
         title={t("settings.weather")}
         description={t("settings.weatherDesc")}
         aside={
-          <button className="lgs-btn lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold" style={{ color: "var(--set-accent)" }} onClick={() => setWeatherSearch((v) => !v)}>
+          <button className="lgs-btn lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[12.5px] font-semibold" style={{ color: "var(--set-accent)" }} onClick={() => setWeatherSearch((v) => !v)}>
             {weatherSearch ? t("common.done") : t("weather.change")}
           </button>
         }
@@ -838,7 +838,7 @@ function WidgetsTab({ s }: { s: Settings }) {
         title={t("prayer.name")}
         description={prayerPlace ? `${prayerPlace}${s.prayer.source === "city" ? ` · ${methodLabel}` : " · Mawaqit"}` : t("prayer.setup")}
         aside={
-          <button className="lgs-btn lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[11.5px] font-semibold" style={{ color: "var(--set-accent)" }} onClick={() => setPrayerSearch((v) => !v)}>
+          <button className="lgs-btn lb-focus shrink-0 rounded-full border-none px-2.5 py-1 text-[12.5px] font-semibold" style={{ color: "var(--set-accent)" }} onClick={() => setPrayerSearch((v) => !v)}>
             {prayerSearch ? t("common.done") : t("weather.change")}
           </button>
         }
@@ -1036,7 +1036,7 @@ function ModulesTab({ s }: { s: Settings }) {
           }}
         />
         {note && (
-          <div className="text-[11.5px]" style={{ color: note.error ? "var(--lb-red)" : "var(--lb-muted)", overflowWrap: "anywhere" }} role="status">
+          <div className="text-[12px]" style={{ color: note.error ? "var(--lb-red)" : "var(--lb-muted)", overflowWrap: "anywhere" }} role="status">
             {note.text}
           </div>
         )}
@@ -1045,7 +1045,7 @@ function ModulesTab({ s }: { s: Settings }) {
             <RecipeStrip layout={pending.layout} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[12.5px] font-semibold">{t("recipes.confirmTitle", { name: recipeName(pending) })}</div>
-              <div className="text-[11px] lb-muted">{t("recipes.confirmHint")}</div>
+              <div className="text-[12px] lb-muted">{t("recipes.confirmHint")}</div>
             </div>
             <button className="lb-focus border-none bg-transparent px-1 text-[12px] lb-muted" onClick={() => setPending(null)}>
               {t("sysmenu.cancel")}
@@ -1060,7 +1060,7 @@ function ModulesTab({ s }: { s: Settings }) {
             <RecipeStrip layout={r.layout} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[12.5px]">{recipeName(r)}</div>
-              <div className="text-[11px] lb-muted">{i18n.td(`recipes.${r.id}.desc`, r.description)}</div>
+              <div className="text-[12px] lb-muted">{i18n.td(`recipes.${r.id}.desc`, r.description)}</div>
             </div>
             <button className="lgs-btn lb-focus shrink-0 rounded-full border-none px-3 py-1 text-[12px] font-semibold" style={{ color: "var(--set-accent)" }} onClick={() => setPending(r)}>
               {t("recipes.apply")}
@@ -1095,10 +1095,10 @@ function ModulesTab({ s }: { s: Settings }) {
                       <div className="truncate text-[12.5px]">{widgetName(def, i18n)}</div>
                       <div className="flex flex-wrap items-center gap-1 pt-0.5">
                         {(def.capabilities ?? []).length === 0 ? (
-                          <span className="text-[10.5px] lb-faint">{t("cap.none")}</span>
+                          <span className="text-[12px] lb-faint">{t("cap.none")}</span>
                         ) : (
                           (def.capabilities ?? []).map((c) => (
-                            <span key={c} className="rounded-full px-1.5 text-[10px] leading-[16px]" style={{ background: "color-mix(in oklch, var(--lb-text) 7%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklch, var(--lb-text) 10%, transparent)", color: "var(--lb-muted)" }}>
+                            <span key={c} className="rounded-full px-1.5 text-[12px] leading-[18px]" style={{ background: "color-mix(in oklch, var(--lb-text) 7%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklch, var(--lb-text) 10%, transparent)", color: "var(--lb-muted)" }}>
                               {t(CAPABILITY_LABEL[c])}
                             </span>
                           ))
@@ -1161,7 +1161,7 @@ function SecretInput({ field, isSet, onSaved }: { field: SecretField; isSet: boo
           </button>
         )}
       </div>
-      {status === "error" && <div className="text-[11px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
+      {status === "error" && <div className="text-[12px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
     </div>
   );
 }
@@ -1175,7 +1175,7 @@ function ProviderBadge({ id }: { id: ProviderId }) {
   const label = status === "loading" ? "…" : t(`settings.status.${status}`);
   return (
     <div className="flex items-center gap-1.5">
-      <span className="flex items-center gap-1 text-[11px]" style={{ color }} title={result?.error ?? undefined}>
+      <span className="flex items-center gap-1 text-[12px]" style={{ color }} title={result?.error ?? undefined}>
         {status === "ok" ? <CheckCircle2 size={12} /> : status === "error" ? <AlertTriangle size={12} /> : null}
         {label}
       </span>
@@ -1264,12 +1264,12 @@ function SignIn({ provider, names }: { provider: AccountStatus["provider"]; name
           </span>
         )}
       </div>
-      <div className="text-[11px] lb-faint">
+      <div className="text-[12px] lb-faint">
         {waiting ? t("account.waiting") : t("account.signInHint")}
         {status && !status.cliInstalled && !connected ? ` ${t("account.viaNpx")}` : ""}
       </div>
-      {error && <div className="text-[11px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
-      <div className="mt-1 text-[11px] lb-muted">{t("account.manualFields")}</div>
+      {error && <div className="text-[12px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
+      <div className="mt-1 text-[12px] lb-muted">{t("account.manualFields")}</div>
     </div>
   );
 }
@@ -1289,8 +1289,8 @@ function AccountCard({ spec, names, setNames }: { spec: AccountSpec; names: stri
       {spec.fields.map((f) => (
         <SecretInput key={f.name} field={f} isSet={names.includes(f.name)} onSaved={setNames} />
       ))}
-      {status === "error" && error && <div className="text-[11px]" style={{ color: "var(--lb-amber)" }}>{error}</div>}
-      {spec.note && <div className="text-[11px] lb-faint">{t(spec.note)}</div>}
+      {status === "error" && error && <div className="text-[12px]" style={{ color: "var(--lb-amber)" }}>{error}</div>}
+      {spec.note && <div className="text-[12px] lb-faint">{t(spec.note)}</div>}
     </div>
   );
 }
@@ -1379,7 +1379,7 @@ function CalendarTab() {
         </span>
         <ProviderBadge id="calendar" />
       </div>
-      {error && <div className="text-[11px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
+      {error && <div className="text-[12px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
     </Section>
     </Bento>
   );
@@ -1435,7 +1435,7 @@ function TestButton({ rule }: { rule: keyof AutomationSettings }) {
   );
   return (
     <div className="flex items-center gap-2">
-      {result && <span className="text-[11px] lb-muted">{result}</span>}
+      {result && <span className="text-[12px] lb-muted">{result}</span>}
       <button className="lgs-btn lb-focus rounded-lg border-none px-2.5 py-1 text-[12px]" onClick={() => void broadcast("automation:test", { rule })}>
         {t("common.test")}
       </button>
@@ -1570,10 +1570,10 @@ function AdvancedTab({ s }: { s: Settings }) {
           <CommitInput type="number" width={70} value={s.providers.pollMinutes} onCommit={(v) => update((x) => ({ ...x, providers: { ...x.providers, pollMinutes: Math.max(1, Math.min(120, Math.round(Number(v) || 5))) } }))} />
         </Row>
         <Row label={t("settings.storage")} hint={t("settings.storageHint")}>
-          <span className="text-[11.5px] lb-muted">%APPDATA%\lucent\lucent.db</span>
+          <span className="text-[12px] lb-muted">%APPDATA%\lucent\lucent.db</span>
         </Row>
         <Row label={t("settings.glassCapture")} hint={t("settings.glassCaptureHint")}>
-          <span className="max-w-[260px] truncate text-[11.5px] lb-muted" title={glass}>{glass || "–"}</span>
+          <span className="max-w-[260px] truncate text-[12px] lb-muted" title={glass}>{glass || "–"}</span>
         </Row>
       </Section>
       <Section title={t("settings.safety")}>
