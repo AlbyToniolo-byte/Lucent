@@ -31,16 +31,21 @@ Fork of [Ayoub-Yone/Lucent](https://github.com/Ayoub-Yone/Lucent) (formerly WinG
 
 ## The dock
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="docs/gifs/window-previews.gif" alt="Window previews when hovering a running app"><br><b>Live window previews.</b> Hover a running app to see one thumbnail per window. Click one to focus it (minimized windows are restored), the × closes it.</td>
-<td width="50%" valign="top"><img src="docs/gifs/start-menu.gif" alt="The Lucent menu opened from the start button"><br><b>Lucent menu.</b> The start button (or the Windows key) opens app search, up to 12 pinned apps, Wi-Fi, Bluetooth, Hotspot, microphone, Night light, Do Not Disturb and power options.</td>
-</tr>
-<tr>
-<td valign="top"><img src="docs/gifs/context-menu.gif" alt="Right-click menu of a widget with its size submenu"><br><b>Right-click menus.</b> Resize or remove a widget, add widgets, open Settings, report a bug, or restore the Windows taskbar and quit.</td>
-<td valign="top"><img src="docs/gifs/widget-picker.gif" alt="The widget picker with live previews"><br><b>Widget picker.</b> Searchable, by category, with live previews of each widget in its sizes (1×1, 2×1, 3×1).</td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/gifs/window-previews.gif" alt="Window previews when hovering a running app" width="380">
+  <img src="docs/gifs/start-menu.gif" alt="The Lucent menu opened from the start button" width="420">
+</p>
+
+- **Live window previews.** Hover a running app to see one thumbnail per window. Click one to focus it (minimized windows are restored), the × closes it.
+- **Lucent menu.** The start button (or the Windows key) opens app search, up to 12 pinned apps, Wi-Fi, Bluetooth, Hotspot, microphone, Night light, Do Not Disturb and power options.
+
+<p align="center">
+  <img src="docs/gifs/context-menu.gif" alt="Right-click menu of a widget with its size submenu" width="420">
+  <img src="docs/gifs/widget-picker.gif" alt="The widget picker with live previews" width="420">
+</p>
+
+- **Right-click menus.** Resize or remove a widget, add widgets, open Settings, report a bug, or restore the Windows taskbar and quit.
+- **Widget picker.** Searchable, by category, with live previews of each widget in its sizes (1×1, 2×1, 3×1).
 
 - **Pinned and running apps** with focus dots and macOS-style magnification (the hovered icon grows, its neighbours shrink so the bar keeps its width).
 - **App menu** (right-click an icon): new window, run as administrator, open file location, browser profiles, recent items, close, end task, pin or unpin, pin to the Lucent menu.
@@ -56,12 +61,13 @@ Fork of [Ayoub-Yone/Lucent](https://github.com/Ayoub-Yone/Lucent) (formerly WinG
 
 ## Music and the detachable mini-player
 
-<table>
-<tr>
-<td width="34%" valign="top"><img src="docs/gifs/widget-media.gif" alt="The Now Playing flyout with a large cover"><br>Click the <b>Now Playing</b> tile for a large cover, controls and a seek bar. It works with any app that reports to Windows media controls.</td>
-<td width="66%" valign="top"><img src="docs/gifs/mini-player-detach.gif" alt="Dragging the music tile off the dock into a floating mini-player, then double-clicking it to put it back"><br><b>Pull the player off the dock.</b> Drag the Now Playing tile up out of the bar (or use <b>Detach to desktop</b> in its flyout): it becomes a small floating player you can put anywhere on the desktop.</td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/gifs/widget-media.gif" alt="The Now Playing flyout with a large cover" width="260">
+  <img src="docs/gifs/mini-player-detach.gif" alt="Dragging the music tile off the dock into a floating mini-player, then double-clicking it to put it back" width="560">
+</p>
+
+- Click the **Now Playing** tile for a large cover, controls and a seek bar. It works with any app that reports to Windows media controls.
+- **Pull the player off the dock.** Drag the Now Playing tile up out of the bar (or use **Detach to desktop** in its flyout): it becomes a small floating player you can put anywhere on the desktop.
 
 - The mini-player shows the cover, title and previous / play-pause / next buttons, tinted with the cover's colours.
 - Drag it anywhere (not on the buttons); its spot is remembered, and kept on screen if a monitor is unplugged.
@@ -70,12 +76,13 @@ Fork of [Ayoub-Yone/Lucent](https://github.com/Ayoub-Yone/Lucent) (formerly WinG
 
 ## Search
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="docs/gifs/search-calc.gif" alt="Calculator and unit conversion in the search"><br>Calculator and unit conversions right in the bar. Enter copies the result.</td>
-<td width="50%" valign="top"><img src="docs/gifs/search-apps.gif" alt="Searching apps and open windows"><br>Apps, open windows and a web search, chosen with the arrow keys.</td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/gifs/search-calc.gif" alt="Calculator and unit conversion in the search" width="380">
+  <img src="docs/gifs/search-apps.gif" alt="Searching apps and open windows" width="380">
+</p>
+
+- Calculator and unit conversions right in the bar. Enter copies the result.
+- Apps, open windows and a web search, chosen with the arrow keys.
 
 - **Apps** from the Start menu, desktop shortcuts and App Paths, with fuzzy matching and one typo tolerated.
 - **Paths and files**: type a path (`C:\Projects`, `%APPDATA%`) to list a folder, or `/name` to search files in your profile.
@@ -87,19 +94,27 @@ Fork of [Ayoub-Yone/Lucent](https://github.com/Ayoub-Yone/Lucent) (formerly WinG
 
 ## Widgets
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="docs/gifs/widget-calendar.gif" alt="Calendar month view and agenda"><br><b>Calendar</b>: month grid, agenda and quick add, from ICS feeds and local events.</td>
-<td width="50%" valign="top"><img src="docs/gifs/widget-system.gif" alt="System monitor flyout"><br><b>System monitor</b>: CPU, RAM, GPU, network and disks over the last minute.</td>
-</tr>
-<tr>
-<td valign="top"><img src="docs/gifs/widget-weather.gif" alt="Weather forecast flyout"><br><b>Weather</b>: hourly and 7-day forecast (Open-Meteo).</td>
-<td valign="top"><img src="docs/gifs/widget-volume.gif" alt="Volume flyout with output devices and per-app mixer"><br><b>Volume</b>: output device and per-app mixer.</td>
-</tr>
-<tr>
-<td valign="top" colspan="2" align="center"><img src="docs/gifs/widget-ai-usage.gif" alt="Claude usage limits flyout" width="365"><br><b>AI usage</b>: session, weekly and model limits with reset times.</td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/gifs/widget-calendar.gif" alt="Calendar month view and agenda" width="440">
+  <img src="docs/gifs/widget-system.gif" alt="System monitor flyout" width="380">
+</p>
+
+- **Calendar**: month grid, agenda and quick add, from ICS feeds and local events.
+- **System monitor**: CPU, RAM, GPU, network and disks over the last minute.
+
+<p align="center">
+  <img src="docs/gifs/widget-weather.gif" alt="Weather forecast flyout" width="365">
+  <img src="docs/gifs/widget-ai-usage.gif" alt="Claude usage limits flyout" width="365">
+</p>
+
+- **Weather**: hourly and 7-day forecast (Open-Meteo).
+- **AI usage**: session, weekly and model limits with reset times.
+
+<p align="center">
+  <img src="docs/gifs/widget-volume.gif" alt="Volume flyout with output devices and per-app mixer" width="328">
+</p>
+
+- **Volume**: output device and per-app mixer.
 
 58 widgets, each in one or more sizes:
 
@@ -127,12 +142,13 @@ Fork of [Ayoub-Yone/Lucent](https://github.com/Ayoub-Yone/Lucent) (formerly WinG
 - **Custom CSS** in Settings, for anything else.
 - **14 languages**: English, French, Spanish, German, Italian, Portuguese, Dutch, Turkish, Russian, Japanese, Korean, Chinese, Arabic and Persian (right to left).
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="docs/setup-wizard.png" alt="Setup wizard"><br>A setup wizard on first run: language, glass style, dock, window motion.</td>
-<td width="50%" valign="top"><img src="docs/settings.png" alt="Settings window"><br>Settings, with search (<b>Ctrl + K</b>).</td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/setup-wizard.png" alt="Setup wizard" width="420">
+  <img src="docs/settings.png" alt="Settings window" width="420">
+</p>
+
+- A **setup wizard** on first run: language, glass style, dock, window motion.
+- **Settings**, with search (**Ctrl + K**).
 
 ## Automations
 
