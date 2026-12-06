@@ -34,7 +34,7 @@ Fork of [Ayoub-Yone/Lucent](https://github.com/Ayoub-Yone/Lucent) (formerly WinG
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/gifs/window-previews.gif" alt="Window previews when hovering a running app"><br><b>Live window previews.</b> Hover a running app to see one thumbnail per window. Click one to focus it (minimized windows are restored), the × closes it.</td>
-<td width="50%" valign="top"><img src="docs/gifs/start-menu.gif" alt="The Lucent menu opened from the start button"><br><b>Lucent menu.</b> The start button (or the Windows key) opens app search, up to 12 Start pins, Wi-Fi, Bluetooth, Hotspot, microphone, Night light, Do Not Disturb and power options.</td>
+<td width="50%" valign="top"><img src="docs/gifs/start-menu.gif" alt="The Lucent menu opened from the start button"><br><b>Lucent menu.</b> The start button (or the Windows key) opens app search, up to 12 pinned apps, Wi-Fi, Bluetooth, Hotspot, microphone, Night light, Do Not Disturb and power options.</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/gifs/context-menu.gif" alt="Right-click menu of a widget with its size submenu"><br><b>Right-click menus.</b> Resize or remove a widget, add widgets, open Settings, report a bug, or restore the Windows taskbar and quit.</td>
@@ -43,7 +43,7 @@ Fork of [Ayoub-Yone/Lucent](https://github.com/Ayoub-Yone/Lucent) (formerly WinG
 </table>
 
 - **Pinned and running apps** with focus dots and macOS-style magnification (the hovered icon grows, its neighbours shrink so the bar keeps its width).
-- **App menu** (right-click an icon): new window, run as administrator, open file location, browser profiles, recent items, close, end task, pin or unpin, pin to Start.
+- **App menu** (right-click an icon): new window, run as administrator, open file location, browser profiles, recent items, close, end task, pin or unpin, pin to the Lucent menu.
 - **Drag to arrange**: drag an icon or a widget sideways to reorder it; drag the bar up or down to snap it to the top or bottom edge.
 - **Position**: bottom, top, left or right; floating capsule or full-width bar; distance from the edge (0–48 px).
 - **Auto-hide**: the bar slides away when the cursor leaves and comes back at the edge of any screen.
@@ -152,7 +152,7 @@ Do Not Disturb silences them.
 |---|---|
 | **Ctrl + Alt + Shift + R** | Restore the Windows taskbar |
 | **Ctrl + Alt + Shift + B** | Take a bug-report snapshot |
-| **Windows key** | Open the Lucent menu (or the search, see Settings). Press it again while the menu is open for the Windows Start menu |
+| **Windows key** | Open or close the Lucent menu (or the search, see Settings). A lone press no longer opens the Windows Start menu |
 | **Alt + Space** | Open the search (off by default) |
 | **↑ / ↓**, **Enter**, **Esc** | Move in, open and close search results, menus and flyouts |
 | **Ctrl + Shift + Enter** | Run the selected search result as administrator |
@@ -165,7 +165,7 @@ Do Not Disturb silences them.
 
 ## Verify the download
 
-Each release's notes give the SHA-256 hash of the installers. To compare:
+On each release page, GitHub shows the SHA-256 of every file next to its name. Compare it with:
 
 ```powershell
 Get-FileHash .\Lucent_*_x64-setup.exe -Algorithm SHA256
