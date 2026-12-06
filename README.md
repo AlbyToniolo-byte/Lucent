@@ -117,10 +117,10 @@ Fork of [Ayoub-Yone/Lucent](https://github.com/Ayoub-Yone/Lucent) (formerly WinG
 
 ## Themes and customization
 
-<p align="center"><img src="docs/gifs/themes.gif" alt="The dock in several themes" width="900"></p>
+<p align="center"><img src="docs/themes.png" alt="The left half of the dock in each of the 14 themes, with the theme name" width="800"></p>
 
-- **14 themes**: iOS Liquid Glass, Matte Liquid Glass, Frost White, Beige, Pure OLED Black, Fully transparent, Obsidian, Cobalt, Deep Purple, Deep Teal, Pearl, Rose, Tangerine, Cerulean.
-- **Liquid glass**: the bar refracts what is behind it, live. Six one-click styles, eight tints, frost, refraction, corner radius and bulge. (Live glass needs a real desktop, so it does not appear in the animations above.)
+- **14 themes**: iOS Liquid Glass, Matte Liquid Glass, Frost White, Beige, Pure OLED Black, Fully transparent, Obsidian Black, Cobalt Blue, Deep Purple, Deep Teal, Pearl, Rose Pink, Tangerine Orange, Cerulean Blue.
+- **Liquid glass**: the bar refracts what is behind it, live. Six one-click styles, eight tints, frost, refraction, corner radius and bulge. (\*Live glass needs a real desktop, so in the image and animations above it shows its frosted fallback.)
 - **Sizes**: extra small, compact, medium, large. **Clear mode** drops the bar background and keeps each widget's capsule.
 - **Start button**: right-click it to use your own image or GIF, as a square icon or a wide banner.
 - **Recipes**: export or import the layout and appearance in one `.lucent-recipe.json` file.
