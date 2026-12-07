@@ -114,6 +114,8 @@ export const ipc = {
   /** The page handled lone Windows key press `press`: without it the backend gives the key back to Windows. */
   systemTools: () => invoke<SystemTools>("system_tools"),
   systemTool: (action: "dark-on" | "dark-off" | "awake-on" | "awake-off" | "empty-bin" | "screenshot") => invoke<SystemTools>("system_tool", { action }),
+  scheduleNotification: (delayMs: number, title: string, body: string) => invoke<void>("schedule_notification", { delayMs, title, body }),
+  runInTerminal: (command: string) => invoke<void>("run_in_terminal", { command }),
   setAppHotkeys: (enabled: boolean) => invoke<void>("set_app_hotkeys", { enabled }),
   winKeyAck: (press: number) => invoke<void>("winkey_ack", { press }),
   /** `null`: this is the latest version; else the version now downloading (it installs and relaunches Lucent). */

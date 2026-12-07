@@ -8,11 +8,13 @@
 // open windows by title, clipboard texts (only when the Clipboard widget is on the dock: it is what keeps
 // that history), Lock / Sleep / Restart / Shut down / New desktop, and « kill » lists apps that stopped
 // responding. Restart, Shut down and ending an app need a second Enter (the row turns red first).
+// Windows Settings pages by name (« bluetooth », « schermo »); « timer 10m » and « ricorda 18:00 testo » schedule a
+// notification; « > ipconfig » runs the line in a Command Prompt; « #text » lists only clipboard texts (Enter pastes).
 //   ↑ / ↓ select · Enter launches and dismisses · Ctrl+Shift+Enter runs an app as administrator · Esc / click outside closes.
 // 1x1: only the magnifying glass; a click (or the Windows key, `winKeySearch`) opens the flyout with the input.
 // With `winKeySearch` on, the main dock's widget asks the backend for the lone-Win hook while it is mounted.
 
-import { AppWindow, Calculator, ClipboardPaste, File, Folder, Globe, Layers, Lock, MoonStar, OctagonX, Pin, PinOff, Power, RotateCcw, Search, ShieldCheck, type LucideIcon } from "lucide-react";
+import { AppWindow, BellRing, Calculator, Cog, SquareTerminal, Timer, ClipboardPaste, File, Folder, Globe, Layers, Lock, MoonStar, OctagonX, Pin, PinOff, Power, RotateCcw, Search, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { AppIcon } from "../components/AppIcon";
@@ -21,6 +23,9 @@ import { getHub } from "../engine/DataHub";
 import { Popover, WidgetCard } from "../components/ui";
 import { useI18n, type TranslationKey } from "../i18n";
 import { evaluate } from "../lib/calc";
+import { formatDayTime, formatTime } from "../lib/format";
+import { formatDuration, parseQuickCommand, type QuickCommand } from "../lib/quickCommands";
+import { WIN_SETTINGS } from "../lib/winSettings";
 import { fold } from "../lib/smartSearch";
 import { useSettings } from "../lib/hooks";
 import { canElevate, errorMessage, ipc, subscribe, acquireWinKey } from "../lib/ipc";
@@ -38,6 +43,8 @@ type Item =
   | { kind: "hung"; app: HungApp }
   | { kind: "none-hung" }
   | { kind: "clip"; clip: ClipItem }
+  | { kind: "setting"; uri: string; label: TranslationKey }
+  | { kind: "quick"; cmd: QuickCommand }
   | { kind: "url"; url: string }
   | { kind: "web"; query: string };
 
@@ -70,7 +77,9 @@ const itemKey = (item: Item): string =>
           ? `h${item.app.pid}`
           : item.kind === "clip"
             ? `c${item.clip.id}`
-            : item.kind;
+            : item.kind === "setting"
+              ? item.uri
+              : item.kind;
 
 const URL_RE = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/i;
 
@@ -82,6 +91,8 @@ export function looksLikePath(q: string): boolean {
 export function looksLikeUrl(q: string): boolean {
   return URL_RE.test(q) && !q.includes(" ");
 }
+
+const sameDay = (at: number) => new Date(at).toDateString() === new Date().toDateString();
 
 /** Alt+Space on a dock with no Search widget: the same search, opened as a palette over the bar. */
 export type SearchPalette = { anchor: RefObject<HTMLElement | null>; onClose: () => void };
@@ -100,6 +111,8 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
   const [ctx, setCtx] = useState<{ x: number; y: number; hit: AppHit; pinned: boolean } | null>(null);
   const [windows, setWindows] = useState<AppEntry[]>([]);
   const [clips, setClips] = useState<ClipItem[]>([]);
+  /** The clipboard history is kept (its widget is on the dock): « # » says so when it is not. */
+  const [clipsOn, setClipsOn] = useState(true);
   const [hung, setHung] = useState<HungApp[] | null>(null);
   /** Key of the row waiting for its confirming second Enter. */
   const [armed, setArmed] = useState<string | null>(null);
@@ -161,13 +174,24 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
           .flatMap((a) => a.windows.filter((w) => w.title && fold(w.title).includes(fq)).map((w) => ({ kind: "window" as const, hwnd: w.hwnd, title: w.title, app: a.name, iconKey: a.iconKey })))
           .slice(0, 5)
       : [];
-  const clipItems: Item[] = fq.length >= 3 ? clips.filter((c) => c.kind === "text" && fold(c.text).includes(fq)).slice(0, 3).map((clip) => ({ kind: "clip" as const, clip })) : [];
+  // « #text »: only clipboard texts, from the first letter (an empty « # » lists the latest).
+  const clipQuery = q.startsWith("#") ? fold(q.slice(1).trim()) : null;
+  const quick = isPath || clipQuery !== null ? null : parseQuickCommand(q);
+  const clipItems: Item[] = clipQuery !== null
+    ? clips.filter((c) => c.kind === "text" && fold(c.text).includes(clipQuery)).slice(0, 8).map((clip) => ({ kind: "clip" as const, clip }))
+    : fq.length >= 3 ? clips.filter((c) => c.kind === "text" && fold(c.text).includes(fq)).slice(0, 3).map((clip) => ({ kind: "clip" as const, clip })) : [];
   const items: Item[] = isPath
     ? paths.map((hit) => ({ kind: "path" as const, hit }))
-    : [
+    : clipQuery !== null
+      ? clipItems
+      : quick?.kind === "run"
+        ? [{ kind: "quick" as const, cmd: quick }]
+        : [
+        ...(quick ? [{ kind: "quick" as const, cmd: quick }] : []),
         ...(calc ? [{ kind: "calc" as const, ...calc }] : []),
         ...hits.map((hit) => ({ kind: "app" as const, hit })),
         ...windowItems,
+        ...WIN_SETTINGS.filter((p) => matchesWord(q, [...p.words, t(p.label)])).slice(0, 3).map((p) => ({ kind: "setting" as const, uri: p.uri, label: p.label })),
         ...ACTIONS.filter((a) => matchesWord(q, [...a.words, t(a.label)])).map((a) => ({ kind: "action" as const, id: a.id })),
         ...(killMode ? (hung && hung.length ? hung.map((app) => ({ kind: "hung" as const, app })) : hung ? [{ kind: "none-hung" as const }] : []) : []),
         ...clipItems,
@@ -191,7 +215,10 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
     const id = ++seq.current;
     const timer = window.setTimeout(() => {
       const files = q.startsWith("/") ? q.slice(1).trim() : null;
-      const request: Promise<void> = files !== null
+      const onlyClips = q.startsWith("#");
+      const request: Promise<void> = onlyClips || q.startsWith(">")
+        ? Promise.resolve()
+        : files !== null
         ? (files ? ipc.searchFiles(files) : Promise.resolve([])).then((r) => {
             if (id === seq.current) setPaths(r);
           })
@@ -208,7 +235,10 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
         void ipc
           .getLayout()
           .then((l) => (l ?? []).some((i) => i.widgetId === "clipboard") && !getHub().settings?.disabledModules?.includes("clipboard"))
-          .then((on) => (on ? ipc.clipboardList() : []))
+          .then((on) => {
+            if (id === seq.current) setClipsOn(on);
+            return on ? ipc.clipboardList() : [];
+          })
           .then((c) => id === seq.current && setClips(c))
           .catch(() => undefined);
         if (matchesWord(q, KILL_WORDS)) void ipc.hungApps().then((h) => id === seq.current && setHung(h)).catch(() => undefined);
@@ -240,6 +270,13 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
     input.current?.blur();
     palette?.onClose();
   };
+
+  const runQuick = (cmd: QuickCommand): Promise<unknown> =>
+    cmd.kind === "run"
+      ? ipc.runInTerminal(cmd.command)
+      : cmd.kind === "timer"
+        ? ipc.scheduleNotification(cmd.ms, t("search.timerDone"), t("search.timerDoneBody", { time: formatDuration(cmd.ms) }))
+        : ipc.scheduleNotification(Math.max(0, cmd.at - Date.now()), t("search.reminder"), cmd.text);
 
   const needsConfirm = (item: Item) => item.kind === "hung" || (item.kind === "action" && !!ACTIONS.find((a) => a.id === item.id)?.confirm);
 
@@ -275,7 +312,11 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
                 ? ipc.endHungApp(item.app.pid)
                 : item.kind === "clip"
                   ? ipc.clipboardPaste(item.clip.id)
-                  : item.kind === "url"
+                  : item.kind === "setting"
+                    ? ipc.openTarget(item.uri)
+                    : item.kind === "quick"
+                      ? runQuick(item.cmd)
+                      : item.kind === "url"
                     ? ipc.openTarget(item.url)
                     : ipc.openTarget(`https://www.bing.com/search?q=${encodeURIComponent(item.query)}`);
     action.then(dismiss).catch((e) => setError(errorMessage(e)));
@@ -371,7 +412,7 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
           )}
           {(!compact || (q && open)) && (isPath ? paths.length === 0 : items.every((i) => i.kind === "web" || i.kind === "url")) && (
             <div className="px-2 py-1.5 lb-muted" style={{ fontSize: "var(--lb-small)" }}>
-              {fileQuery === "" ? t("search.filesHint") : isPath ? t("search.noPath") : t("search.noResults")}
+              {fileQuery === "" ? t("search.filesHint") : isPath ? t("search.noPath") : clipQuery !== null ? (clipsOn ? t("search.noClips") : t("search.clipsOff")) : t("search.noResults")}
             </div>
           )}
           {(!compact || open) && items.map((item, i) => {
@@ -467,6 +508,36 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
                   <span className="min-w-0 flex-1 truncate">{item.clip.text.replace(/\s+/g, " ")}</span>
                   <span className="shrink-0 lb-faint" style={{ fontSize: "var(--lb-small)" }}>
                     {t("palette.paste")}
+                  </span>
+                </button>
+              );
+            }
+            if (item.kind === "setting") {
+              return (
+                <button key={itemKey(item)} data-testid="search-setting" {...common}>
+                  <Cog size={18} className="mx-[3px] shrink-0" style={{ color: "var(--lb-accent)" }} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{t(item.label)}</span>
+                  <span className="shrink-0 lb-faint" style={{ fontSize: "var(--lb-small)" }}>
+                    {t("search.winSettings")}
+                  </span>
+                </button>
+              );
+            }
+            if (item.kind === "quick") {
+              const c = item.cmd;
+              const Icon = c.kind === "run" ? SquareTerminal : c.kind === "timer" ? Timer : BellRing;
+              const label =
+                c.kind === "run"
+                  ? t("search.run", { command: c.command })
+                  : c.kind === "timer"
+                    ? t("search.timer", { time: formatDuration(c.ms) })
+                    : t("search.remind", { time: sameDay(c.at) ? formatTime(new Date(c.at)) : formatDayTime(new Date(c.at)), text: c.text });
+              return (
+                <button key="quick" data-testid="search-quick" {...common}>
+                  <Icon size={18} className="mx-[3px] shrink-0" style={{ color: "var(--lb-accent)" }} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+                  <span className="shrink-0 lb-faint" style={{ fontSize: "var(--lb-small)" }}>
+                    {t("palette.command")}
                   </span>
                 </button>
               );

@@ -1014,6 +1014,10 @@ html[data-hidden="true"] *::after {
   background: var(--lb-red);
   color: #fff;
 }
+.lb-preview-media {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--lb-text);
+}
 .lb-preview-ctl:hover {
   background: rgb(255 255 255 / 0.16);
   color: var(--lb-text);

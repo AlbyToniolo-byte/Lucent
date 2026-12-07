@@ -250,6 +250,8 @@ pub fn run() {
             commands::set_app_hotkeys,
             commands::system_tools,
             commands::system_tool,
+            commands::schedule_notification,
+            commands::run_in_terminal,
             commands::winkey_ack,
             commands::keyboard_layouts,
             commands::set_keyboard_layout,

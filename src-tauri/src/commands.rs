@@ -864,6 +864,40 @@ pub fn notify_native(app: AppHandle, state: State<'_, AppState>, title: String, 
     app.notification().builder().title(title).body(body).show().map_err(|e| e.to_string())
 }
 
+/// Search bar « timer 10m » / « ricorda 18:00 … »: a native notification after `delay_ms`. Shown even with
+/// « Ne pas déranger » on: the user set it a moment ago.
+/// shortcut: kept in memory only, lost if lucent restarts before it fires; persist in SQLite if users ask.
+#[tauri::command]
+pub fn schedule_notification(app: AppHandle, delay_ms: u64, title: String, body: String) -> Result<(), String> {
+    if delay_ms > 7 * 24 * 3_600_000 || title.chars().count() > 200 || body.chars().count() > 500 {
+        return Err("invalid reminder".into());
+    }
+    tauri::async_runtime::spawn(async move {
+        use tauri_plugin_notification::NotificationExt;
+        tokio::time::sleep(std::time::Duration::from_millis(delay_ms)).await;
+        let _ = app.notification().builder().title(title).body(body).show();
+    });
+    Ok(())
+}
+
+/// Search bar « > ipconfig »: the line the user typed, in a new Command Prompt that stays open.
+#[tauri::command]
+pub fn run_in_terminal(command: String) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NEW_CONSOLE: u32 = 0x10;
+    let command = command.trim();
+    if command.is_empty() || command.contains(['\r', '\n', '\0']) {
+        return Err("invalid command".into());
+    }
+    // raw_arg: cmd.exe parses its own line, Rust's quoting would mangle it.
+    std::process::Command::new("cmd.exe")
+        .raw_arg(format!("/k {command}"))
+        .creation_flags(CREATE_NEW_CONSOLE)
+        .spawn()
+        .map(|_| crate::diagnostics::action("run-terminal", ""))
+        .map_err(|e| e.to_string())
+}
+
 /// Quick-add from the calendar flyout: a local event saved in SQLite and merged into the feed.
 #[tauri::command]
 pub async fn add_local_event(app: AppHandle, title: String, start: String, end: String) -> Result<(), String> {
