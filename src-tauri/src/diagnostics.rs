@@ -185,11 +185,11 @@ fn sanitize_value(value: &mut Value, profile: Option<&str>, user: Option<&str>) 
 }
 
 /// Appearance and behaviour settings only: no location, accounts, providers, paths or custom CSS.
-const SETTINGS_KEYS: [&str; 36] = [
+const SETTINGS_KEYS: [&str; 39] = [
     "theme", "size", "position", "monitorPinned", "taskbarMode", "hideOnFullscreen", "fullscreenDwellReveal", "autoHideDock",
     "macosWindowAnimation", "windowAnimationStyle", "windowAnimationSpeed", "glassTint",
     "simulation", "doNotDisturb", "launchAtLogin", "ecoMode", "language", "glassFrostLevel", "clearMode", "musicAmbiance",
-    "glassBulge", "captureVisible", "disabledModules", "appsScope", "winKeySearch", "winKeyMenu", "searchHotkey", "windowOverlap",
+    "glassBulge", "captureVisible", "disabledModules", "appsScope", "winKeySearch", "winKeyMenu", "appHotkeys", "unreadBadges", "sysmenuHidden", "searchHotkey", "windowOverlap",
     "dockOffset", "fullWidth", "barOutline", "startButtonWidth", "startButtonFit", "dockRadius", "glassRefraction", "schema",
 ];
 

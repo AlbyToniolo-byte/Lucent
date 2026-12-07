@@ -42,6 +42,7 @@ import { AppIcon } from "./AppIcon";
 import { LiquidGlassToggle } from "./LiquidGlassToggle";
 import { PanelBackdrop, type BackdropState } from "./PanelBackdrop";
 import { MotionPresets, TintDrop } from "./SetupWizard";
+import { MENU_TOOLS } from "./SystemMenu";
 import { LANGUAGES, useI18n, type TranslationKey } from "../i18n";
 import { TRANSLATIONS } from "../i18n/translations";
 import { smartFilter } from "../lib/smartSearch";
@@ -105,6 +106,9 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "general", label: "settings.winKeyMenu", hint: "settings.winKeyMenuHint" },
   { tab: "general", label: "settings.winKeySearch", hint: "settings.winKeySearchHint" },
   { tab: "general", label: "settings.searchHotkey", hint: "settings.searchHotkeyHint" },
+  { tab: "general", label: "settings.appHotkeys", hint: "settings.appHotkeysHint" },
+  { tab: "general", label: "settings.unreadBadges", hint: "settings.unreadBadgesHint" },
+  { tab: "general", label: "settings.sysmenuTools", hint: "settings.sysmenuToolsHint" },
   { tab: "widgets", label: "settings.addWidgets", hint: "settings.addWidgetsDesc" },
   { tab: "general", label: "settings.language" },
   { tab: "general", label: "settings.timeFormat", hint: "settings.timeFormatHint" },
@@ -507,6 +511,9 @@ function GeneralTab({ s }: { s: Settings }) {
             <Toggle label={t("settings.fullscreenDwell")} checked={s.fullscreenDwellReveal} onChange={(v) => update((x) => ({ ...x, fullscreenDwellReveal: v }))} />
           </Row>
         )}
+        <Row label={t("settings.unreadBadges")} hint={t("settings.unreadBadgesHint")}>
+          <Toggle label={t("settings.unreadBadges")} checked={s.unreadBadges !== false} onChange={(v) => update((x) => ({ ...x, unreadBadges: v }))} />
+        </Row>
       </Section>
       <Section title={t("settings.animations")}>
         <Row label={t("settings.macosWindowAnimation")} hint={t("settings.macosWindowAnimationHint")}>
@@ -530,6 +537,19 @@ function GeneralTab({ s }: { s: Settings }) {
           </Row>
         )}
       </Section>
+      <Section title={t("settings.sysmenuTools")} description={t("settings.sysmenuToolsHint")}>
+        <div className="grid grid-cols-2 gap-x-4">
+          {MENU_TOOLS.map(([id, label]) => (
+            <Row key={id} label={t(label)}>
+              <Toggle
+                label={t(label)}
+                checked={!(s.sysmenuHidden ?? []).includes(id)}
+                onChange={(v) => update((x) => ({ ...x, sysmenuHidden: v ? (x.sysmenuHidden ?? []).filter((h) => h !== id) : [...(x.sysmenuHidden ?? []), id] }))}
+              />
+            </Row>
+          ))}
+        </div>
+      </Section>
       <Section title={t("settings.startupKeys")}>
         <Row label={t("settings.launchAtLogin")}>
           <Toggle label={t("settings.launchAtLogin")} checked={s.launchAtLogin} onChange={(v) => update((x) => ({ ...x, launchAtLogin: v }))} />
@@ -544,6 +564,9 @@ function GeneralTab({ s }: { s: Settings }) {
           <Toggle label={t("settings.winKeySearch")} checked={s.winKeySearch === true} onChange={(v) => update((x) => ({ ...x, winKeySearch: v, winKeyMenu: v ? false : x.winKeyMenu }))} />
         </Row>
         <SearchHotkeyRow on={s.searchHotkey === true} />
+        <Row label={t("settings.appHotkeys")} hint={t("settings.appHotkeysHint")}>
+          <Toggle label={t("settings.appHotkeys")} checked={s.appHotkeys !== false} onChange={(v) => update((x) => ({ ...x, appHotkeys: v }))} />
+        </Row>
       </Section>
       <Section span={1} title={t("settings.taskbar")} description={t("settings.taskbarDesc")}>
         <div className="pt-1">

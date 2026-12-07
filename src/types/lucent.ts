@@ -150,6 +150,12 @@ export interface Settings {
   winKeySearch: boolean;
   /** A lone Windows key press opens Lucent's Start menu instead of Windows' (wins over `winKeySearch`). */
   winKeyMenu: boolean;
+  /** Win+1 … Win+0 open the dock's apps. */
+  appHotkeys?: boolean;
+  /** Option rows hidden from the Lucent menu (`MENU_TOOLS` ids). */
+  sysmenuHidden?: string[];
+  /** Unread counts from window titles as a badge on dock icons. */
+  unreadBadges?: boolean;
   /** Alt+Space opens Lucent search (off by default: Windows' window menu and PowerToys Run use it). */
   searchHotkey: boolean;
   /** "float": windows go under the dock; "reserve": maximized windows stop above it (never with auto-hide). */
@@ -458,11 +464,21 @@ export interface CalendarData {
 
 // ---------------------------------------------------------------- native data
 
+/** Lucent menu tools (`system_tools`). */
+export interface SystemTools {
+  darkTheme: boolean;
+  keepAwake: boolean;
+  /** Items in the recycle bin (-1: unknown). */
+  recycleItems: number;
+}
+
 export interface AppWindow {
   hwnd: number;
   title: string;
   isMinimized: boolean;
   isActive: boolean;
+  /** Flashing for attention (a new message…) until activated. */
+  attention?: boolean;
 }
 
 export interface AppEntry {

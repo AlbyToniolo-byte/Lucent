@@ -737,6 +737,44 @@ pub fn set_win_key_search(app: AppHandle, window: WebviewWindow, enabled: bool) 
     Ok(())
 }
 
+/// The main dock's app list claims Win+1 … Win+0 while `appHotkeys` is on (`dock:app-hotkey` carries the position).
+#[tauri::command]
+pub fn set_app_hotkeys(app: AppHandle, window: WebviewWindow, enabled: bool) -> Result<(), String> {
+    if window.label() != "dock" {
+        return Err("only the main dock owns Win+1 … Win+0".into());
+    }
+    let hwnd = if enabled { Some(window.hwnd().map_err(|e| e.to_string())?) } else { None };
+    crate::win32::win_key::set_app_keys(&app, hwnd);
+    Ok(())
+}
+
+/// Lucent menu tools: theme, keep awake, recycle bin.
+#[tauri::command]
+pub async fn system_tools() -> Result<crate::win32::system_tools::SystemTools, String> {
+    blocking(|| Ok(crate::win32::system_tools::status())).await
+}
+
+/// `action`: "dark-on" / "dark-off", "awake-on" / "awake-off", "empty-bin", "screenshot". A fixed list: nothing
+/// here runs a path or command line it was given. Answers the tools' new state.
+#[tauri::command]
+pub async fn system_tool(action: String) -> Result<crate::win32::system_tools::SystemTools, String> {
+    use crate::win32::system_tools as tools;
+    blocking(move || {
+        match action.as_str() {
+            "dark-on" | "dark-off" => tools::set_dark_theme(action == "dark-on")?,
+            "awake-on" | "awake-off" => {
+                tools::set_keep_awake(action == "awake-on");
+            }
+            "empty-bin" => tools::empty_recycle_bin()?,
+            "screenshot" => tools::screenshot()?,
+            other => return Err(format!("unknown system tool '{other}'")),
+        }
+        crate::diagnostics::action("system-tool", &action);
+        Ok(tools::status())
+    })
+    .await
+}
+
 /// The dock page handled lone Windows key press `press` (`winkey:press`): it is alive.
 #[tauri::command]
 pub fn winkey_ack(press: u64) {

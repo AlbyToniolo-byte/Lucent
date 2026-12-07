@@ -6,6 +6,9 @@
 //! * "TaskbarCreated" broadcast (Explorer restart) -> re-apply taskbar mode
 //! * EVENT_SYSTEM_FOREGROUND WinEvent hook -> last external foreground window
 //! * opt-in Alt+Space search hotkey (`searchHotkey`), registered and released on this thread
+//! * the shell's taskbar messages (RegisterShellHookWindow): a window opened, closed, renamed or minimized refreshes
+//!   the dock's app list at once (`WindowsChanged`, coalesced over 150 ms), and a window flashing for attention
+//!   (FlashWindowEx, e.g. a new message) is marked until it is activated, like the orange taskbar button
 //! * the work-area appbars of « Réserver l'espace » (appbar.rs), which need a thread that pumps messages
 
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU8, AtomicU32, Ordering};
@@ -62,6 +65,46 @@ pub enum SentinelEvent {
     SearchHotkey,
     /// Ctrl+Alt+Shift+B: snapshot Lucent's state, then open the bug report.
     BugReportHotkey,
+    /// Shell hook: top-level windows or their titles / attention marks changed.
+    WindowsChanged,
+}
+
+/// `RegisterWindowMessageW("SHELLHOOK")`, once the sentinel runs.
+static SHELLHOOK_MSG: AtomicU32 = AtomicU32::new(0);
+/// Windows flashing for attention, cleared when activated or closed.
+static FLASHING: once_cell::sync::Lazy<parking_lot::Mutex<std::collections::HashSet<isize>>> = once_cell::sync::Lazy::new(Default::default);
+const TIMER_WINDOWS_CHANGED: usize = 0x5747;
+/// A `WindowsChanged` is already scheduled: later messages ride along (one refresh per 150 ms at most).
+static CHANGE_PENDING: AtomicBool = AtomicBool::new(false);
+
+/// What one shell hook message does.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ShellChange {
+    Flash,
+    Clear,
+    Refresh,
+    Ignore,
+}
+
+pub fn classify_shell(code: usize) -> ShellChange {
+    const HSHELL_WINDOWCREATED: usize = 1;
+    const HSHELL_WINDOWDESTROYED: usize = 2;
+    const HSHELL_WINDOWACTIVATED: usize = 4;
+    const HSHELL_GETMINRECT: usize = 5;
+    const HSHELL_REDRAW: usize = 6;
+    const HSHELL_RUDEAPPACTIVATED: usize = 0x8004;
+    const HSHELL_FLASH: usize = 0x8006;
+    match code {
+        HSHELL_FLASH => ShellChange::Flash,
+        HSHELL_WINDOWACTIVATED | HSHELL_RUDEAPPACTIVATED | HSHELL_WINDOWDESTROYED => ShellChange::Clear,
+        HSHELL_WINDOWCREATED | HSHELL_REDRAW | HSHELL_GETMINRECT => ShellChange::Refresh,
+        _ => ShellChange::Ignore,
+    }
+}
+
+/// The window is flashing for attention (closed ones are dropped on the next shell message about them).
+pub fn is_flashing(hwnd: isize) -> bool {
+    FLASHING.lock().contains(&hwnd)
 }
 
 type Callback = Box<dyn Fn(SentinelEvent) + Send + Sync>;
@@ -181,7 +224,32 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam:
             dispatch(SentinelEvent::CloseRequested);
             LRESULT(0)
         }
+        windows::Win32::UI::WindowsAndMessaging::WM_TIMER if wparam.0 == TIMER_WINDOWS_CHANGED => {
+            let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::KillTimer(Some(hwnd), TIMER_WINDOWS_CHANGED) };
+            CHANGE_PENDING.store(false, Ordering::SeqCst);
+            dispatch(SentinelEvent::WindowsChanged);
+            LRESULT(0)
+        }
         _ => {
+            let shell = SHELLHOOK_MSG.load(Ordering::SeqCst);
+            if shell != 0 && msg == shell {
+                let window = lparam.0;
+                let change = classify_shell(wparam.0);
+                match change {
+                    ShellChange::Flash => {
+                        FLASHING.lock().insert(window);
+                    }
+                    ShellChange::Clear => {
+                        FLASHING.lock().remove(&window);
+                    }
+                    ShellChange::Refresh | ShellChange::Ignore => {}
+                }
+                if change != ShellChange::Ignore && !CHANGE_PENDING.swap(true, Ordering::SeqCst) {
+                    // Coalesced: some apps rename their window many times a second.
+                    unsafe { windows::Win32::UI::WindowsAndMessaging::SetTimer(Some(hwnd), TIMER_WINDOWS_CHANGED, 150, None) };
+                }
+                return LRESULT(0);
+            }
             let created = TASKBAR_CREATED_MSG.load(Ordering::SeqCst);
             if created != 0 && msg == created {
                 dispatch(SentinelEvent::TaskbarRecreated);
@@ -289,6 +357,10 @@ pub fn start(callback: Callback) {
                 0,
                 WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
             );
+            SHELLHOOK_MSG.store(RegisterWindowMessageW(w!("SHELLHOOK")), Ordering::SeqCst);
+            if !windows::Win32::UI::WindowsAndMessaging::RegisterShellHookWindow(hwnd).as_bool() {
+                eprintln!("[lucent] could not register the shell hook window: the app list refreshes on its timer only");
+            }
             THREAD_ID.store(GetCurrentThreadId(), Ordering::SeqCst);
             HWND_SENTINEL.store(hwnd.0 as isize, Ordering::SeqCst);
             // Whatever was asked before this thread ran: Alt+Space and the reserved bands.
@@ -316,4 +388,17 @@ pub fn start(callback: Callback) {
             let _ = DestroyWindow(hwnd);
         })
         .expect("spawn sentinel thread");
+}
+
+#[cfg(test)]
+mod shell_tests {
+    use super::*;
+
+    #[test]
+    fn shell_codes_map_to_changes() {
+        assert_eq!(classify_shell(0x8006), ShellChange::Flash);
+        assert_eq!([classify_shell(4), classify_shell(0x8004), classify_shell(2)], [ShellChange::Clear, ShellChange::Clear, ShellChange::Clear]);
+        assert_eq!([classify_shell(1), classify_shell(5), classify_shell(6)], [ShellChange::Refresh, ShellChange::Refresh, ShellChange::Refresh]);
+        assert_eq!(classify_shell(13), ShellChange::Ignore);
+    }
 }
