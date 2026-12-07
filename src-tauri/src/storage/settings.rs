@@ -250,6 +250,12 @@ pub struct Settings {
     pub win_key_search: bool,
     /// A lone Windows key press opens Lucent's Start menu instead of Windows' (on by default, Windows Start stays one more press away; wins over search).
     pub win_key_menu: bool,
+    /// Win+1 … Win+0 open the dock's apps, as on the Windows taskbar (on by default).
+    pub app_hotkeys: bool,
+    /// Option rows hidden from the Lucent menu (ids of `MENU_TOOLS` in SystemMenu.tsx).
+    pub sysmenu_hidden: Vec<String>,
+    /// Unread counts from app window titles ("(3) WhatsApp") as a badge on the dock icon (on by default).
+    pub unread_badges: bool,
     /// Alt+Space opens Lucent search (off by default: it is Windows' window menu and PowerToys Run's shortcut).
     pub search_hotkey: bool,
     /// "float": windows go under the dock (full-height work area); "reserve": the dock's band is taken off the
@@ -332,6 +338,9 @@ impl Default for Settings {
             app_volume_step: 5,
             win_key_search: false,
             win_key_menu: true, // on by default (also for WinGlass users, whose settings never had the key)
+            app_hotkeys: true,
+            unread_badges: true,
+            sysmenu_hidden: Vec::new(),
             search_hotkey: false,
             window_overlap: "float".into(),
             dock_offset: DEFAULT_DOCK_OFFSET,

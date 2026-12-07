@@ -3,6 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
+  SystemTools,
   UsbDrive,
   AccountStatus,
   AppEntry,
@@ -111,6 +112,9 @@ export const ipc = {
   setWinKeySearch: (enabled: boolean) => invoke<void>("set_win_key_search", { enabled }),
   endAppTask: (hwnds: number[]) => invoke<void>("end_app_task", { hwnds }),
   /** The page handled lone Windows key press `press`: without it the backend gives the key back to Windows. */
+  systemTools: () => invoke<SystemTools>("system_tools"),
+  systemTool: (action: "dark-on" | "dark-off" | "awake-on" | "awake-off" | "empty-bin" | "screenshot") => invoke<SystemTools>("system_tool", { action }),
+  setAppHotkeys: (enabled: boolean) => invoke<void>("set_app_hotkeys", { enabled }),
   winKeyAck: (press: number) => invoke<void>("winkey_ack", { press }),
   /** `null`: this is the latest version; else the version now downloading (it installs and relaunches Lucent). */
   /** « Nouvelle fenêtre »: starts the app again (a browser with its new-window switch), never focuses the open one. */
@@ -275,6 +279,7 @@ export interface AppEvents {
   "glass:frame": number;
   "glass:panel": number;
   "apps:foreground": number;
+  "apps:changed": null;
   /** A volume arrived or was removed (USB widget re-lists). */
   "usb:changed": null;
   /** The laptop panel's brightness changed outside Lucent (Fn keys, Windows' slider), in percent. */
@@ -298,6 +303,7 @@ export interface AppEvents {
   "update:ready": string;
   /** A lone Windows key press (backend `win_key`): the Lucent menu (`winKeyMenu`) toggles, or the Search widget opens. */
   "winkey:press": number;
+  "dock:app-hotkey": number;
   /** Alt+Space (`searchHotkey`): the dock with this label, on the cursor's screen, opens its search. */
   "search:summon": string;
 }

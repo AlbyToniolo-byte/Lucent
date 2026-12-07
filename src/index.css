@@ -236,6 +236,49 @@ textarea {
 .lb-icon-btn:active {
   transform: scale(0.92);
 }
+/* Unread count from the app's window title (lib/unread.ts), on the icon's top-right corner. */
+.lb-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #e5483b;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+}
+.lb-badge-dot {
+  top: -1px;
+  right: -2px;
+  min-width: 0;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+}
+/* An app asking for attention (a window flashing, like the orange taskbar button): pulses three times, then stays tinted. */
+.lb-icon-btn.lb-attention {
+  background: rgb(255 159 10 / 0.28);
+  animation: lb-attention 1s ease-in-out 3;
+}
+@keyframes lb-attention {
+  50% {
+    background: rgb(255 159 10 / 0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-icon-btn.lb-attention {
+    animation: none;
+  }
+}
+
 .lb-icon-btn:focus-visible,
 .lb-focus:focus-visible {
   outline: 2px solid var(--lb-accent);

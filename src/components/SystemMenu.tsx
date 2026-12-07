@@ -17,8 +17,12 @@ import {
   Gamepad2,
   Headphones,
   Keyboard,
+  Camera,
+  Coffee,
+  Contrast,
   Mic,
   MicOff,
+  Trash2,
   RadioTower,
   SunMoon,
   Volume2,
@@ -52,7 +56,7 @@ import { ContextMenu, type MenuItem } from "./ContextMenu";
 import { LiquidGlassToggle } from "./LiquidGlassToggle";
 import { PanelBackdrop, type BackdropState } from "./PanelBackdrop";
 import { Popover, openSettings } from "./ui";
-import { useI18n } from "../i18n";
+import { useI18n, type TranslationKey } from "../i18n";
 import { patchSettings, usePolled, useSettings } from "../lib/hooks";
 import { formatPercent } from "../lib/format";
 import { acquireWinKey, canElevate, errorMessage, ipc, subscribe } from "../lib/ipc";
@@ -75,6 +79,21 @@ const MENU_WIDTH = 540;
 /** Pinned grid: 6 columns x 2 rows, like the Windows 11 Start menu. */
 /** Two rows of the Start grid: also the cap on `startPins`. */
 export const START_PINS_MAX = 12;
+/** The menu's option rows, in order, with their labels: each can be hidden in Settings (`sysmenuHidden`). */
+export const MENU_TOOLS = [
+  ["wifi", "sysmenu.wifi"],
+  ["bluetooth", "sysmenu.bluetooth"],
+  ["hotspot", "toggle.hotspot"],
+  ["sound", "volume.title"],
+  ["mic", "widget.mic.name"],
+  ["nightlight", "sysmenu.nightLight"],
+  ["dnd", "sysmenu.dnd"],
+  ["awake", "sysmenu.keepAwake"],
+  ["dark", "sysmenu.darkTheme"],
+  ["recycle", "sysmenu.emptyBin"],
+  ["screenshot", "sysmenu.screenshot"],
+  ["windows-settings", "sysmenu.windowsSettings"],
+] as const satisfies readonly (readonly [string, TranslationKey])[];
 const PINNED_MAX = START_PINS_MAX;
 
 const SURFACE: CSSProperties = {
@@ -543,6 +562,10 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
   const hotspot = state("hotspot");
   const [audio, setAudio] = usePolled(ipc.audioState, 2000, true);
   const [mic, setMic] = usePolled(ipc.micState, 2000, true);
+  const hiddenTools = settings?.sysmenuHidden ?? [];
+  const show = (id: string) => !hiddenTools.includes(id);
+  const [tools, setTools] = usePolled(ipc.systemTools, 5000, show("awake") || show("dark") || show("recycle"));
+  const tool = (action: Parameters<typeof ipc.systemTool>[0]) => void ipc.systemTool(action).then(setTools).catch(() => undefined);
 
   const powerItems: { kind: PowerKind; icon: LucideIcon }[] = [
     { kind: "lock", icon: Lock },
@@ -679,42 +702,72 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
 
       {/* Options, each with the liquid glass switch (two columns, so the menu still fits above the dock). */}
       <div className="mt-2 grid grid-cols-2 gap-1.5" role="group" aria-label={t("sysmenu.appearance")}>
-        {ethernet ? (
+        {show("wifi") && (ethernet ? (
           <OptionRow testId="sysmenu-ethernet" icon={EthernetPort} label={t("sysmenu.ethernet")} title={`${t("sysmenu.ethernet")} · ${t("sysmenu.connected")}`} onClick={() => settingsPage("ms-settings:network-ethernet")} onMore={wifi === null ? undefined : () => setView("wifi")} moreLabel={t("net.networks")} />
         ) : (
           <OptionRow testId="sysmenu-wifi" icon={wifi === false ? WifiOff : Wifi} label={t("sysmenu.wifi")} title={`${t("sysmenu.wifi")} · ${wifiStatus}`} checked={wifi} busy={busy === "wifi"} onClick={() => void toggle("wifi")} onMore={() => setView("wifi")} moreLabel={t("net.networks")} />
+        ))}
+        {show("bluetooth") && (
+          <OptionRow
+            testId="sysmenu-bluetooth"
+            icon={Bluetooth}
+            label={t("sysmenu.bluetooth")}
+            title={`${t("sysmenu.bluetooth")} · ${bluetooth === null ? t("sysmenu.unavailable") : bluetooth ? t("sysmenu.on") : t("sysmenu.off")}`}
+            checked={bluetooth}
+            busy={busy === "bluetooth"}
+            onClick={() => void toggle("bluetooth")}
+            onMore={() => setView("bluetooth")}
+            moreLabel={t("bt.devices")}
+          />
         )}
-        <OptionRow
-          testId="sysmenu-bluetooth"
-          icon={Bluetooth}
-          label={t("sysmenu.bluetooth")}
-          title={`${t("sysmenu.bluetooth")} · ${bluetooth === null ? t("sysmenu.unavailable") : bluetooth ? t("sysmenu.on") : t("sysmenu.off")}`}
-          checked={bluetooth}
-          busy={busy === "bluetooth"}
-          onClick={() => void toggle("bluetooth")}
-          onMore={() => setView("bluetooth")}
-          moreLabel={t("bt.devices")}
-        />
-        <OptionRow testId="sysmenu-hotspot" icon={RadioTower} label={t("toggle.hotspot")} title={`${t("toggle.hotspot")} · ${hotspot === null ? t("sysmenu.unavailable") : hotspot ? t("sysmenu.on") : t("sysmenu.off")}`} checked={hotspot} busy={busy === "hotspot"} onClick={() => void toggle("hotspot")} />
-        <OptionRow
-          testId="sysmenu-sound"
-          icon={audio?.muted ? VolumeX : Volume2}
-          label={t("volume.title")}
-          title={!audio?.available ? t("volume.unavailable") : audio.muted ? t("volume.muted") : `${t("volume.title")} · ${formatPercent(audio.volume)}`}
-          checked={audio?.available ? !audio.muted : null}
-          onClick={() => audio && void ipc.audioSetMute(!audio.muted).then(setAudio).catch(() => undefined)}
-        />
-        <OptionRow
-          testId="sysmenu-mic"
-          icon={mic?.muted ? MicOff : Mic}
-          label={t("widget.mic.name")}
-          title={!mic?.available ? t("mic.none") : mic.muted ? t("mic.muted") : mic.name}
-          checked={mic?.available ? !mic.muted : null}
-          onClick={() => mic && void ipc.micSetMute(!mic.muted).then(setMic).catch(() => undefined)}
-        />
-        <OptionRow testId="sysmenu-nightlight" icon={SunMoon} label={t("sysmenu.nightLight")} title={t("sysmenu.openSettings", { label: t("sysmenu.nightLight") })} onClick={() => settingsPage("ms-settings:nightlight")} />
-        <OptionRow testId="sysmenu-dnd" icon={Moon} label={t("sysmenu.dnd")} title={t("sysmenu.dndHint")} checked={settings?.doNotDisturb ?? false} onClick={() => void patchSettings((x) => ({ ...x, doNotDisturb: !x.doNotDisturb }))} />
-        <OptionRow testId="sysmenu-windows-settings" icon={Settings} label={t("sysmenu.windowsSettings")} title={t("sysmenu.windowsSettings")} onClick={() => settingsPage("ms-settings:")} />
+        {show("hotspot") && <OptionRow testId="sysmenu-hotspot" icon={RadioTower} label={t("toggle.hotspot")} title={`${t("toggle.hotspot")} · ${hotspot === null ? t("sysmenu.unavailable") : hotspot ? t("sysmenu.on") : t("sysmenu.off")}`} checked={hotspot} busy={busy === "hotspot"} onClick={() => void toggle("hotspot")} />}
+        {show("sound") && (
+          <OptionRow
+            testId="sysmenu-sound"
+            icon={audio?.muted ? VolumeX : Volume2}
+            label={t("volume.title")}
+            title={!audio?.available ? t("volume.unavailable") : audio.muted ? t("volume.muted") : `${t("volume.title")} · ${formatPercent(audio.volume)}`}
+            checked={audio?.available ? !audio.muted : null}
+            onClick={() => audio && void ipc.audioSetMute(!audio.muted).then(setAudio).catch(() => undefined)}
+          />
+        )}
+        {show("mic") && (
+          <OptionRow
+            testId="sysmenu-mic"
+            icon={mic?.muted ? MicOff : Mic}
+            label={t("widget.mic.name")}
+            title={!mic?.available ? t("mic.none") : mic.muted ? t("mic.muted") : mic.name}
+            checked={mic?.available ? !mic.muted : null}
+            onClick={() => mic && void ipc.micSetMute(!mic.muted).then(setMic).catch(() => undefined)}
+          />
+        )}
+        {show("nightlight") && <OptionRow testId="sysmenu-nightlight" icon={SunMoon} label={t("sysmenu.nightLight")} title={t("sysmenu.openSettings", { label: t("sysmenu.nightLight") })} onClick={() => settingsPage("ms-settings:nightlight")} />}
+        {show("dnd") && <OptionRow testId="sysmenu-dnd" icon={Moon} label={t("sysmenu.dnd")} title={t("sysmenu.dndHint")} checked={settings?.doNotDisturb ?? false} onClick={() => void patchSettings((x) => ({ ...x, doNotDisturb: !x.doNotDisturb }))} />}
+        {show("awake") && <OptionRow testId="sysmenu-awake" icon={Coffee} label={t("sysmenu.keepAwake")} title={t("sysmenu.keepAwakeHint")} checked={tools ? tools.keepAwake : null} onClick={() => tools && tool(tools.keepAwake ? "awake-off" : "awake-on")} />}
+        {show("dark") && <OptionRow testId="sysmenu-dark" icon={Contrast} label={t("sysmenu.darkTheme")} title={t("sysmenu.darkThemeHint")} checked={tools ? tools.darkTheme : null} onClick={() => tools && tool(tools.darkTheme ? "dark-off" : "dark-on")} />}
+        {show("recycle") && (
+          <OptionRow
+            testId="sysmenu-recycle"
+            icon={Trash2}
+            label={t("sysmenu.emptyBin")}
+            title={tools && tools.recycleItems >= 0 ? t("sysmenu.binItems", { n: tools.recycleItems }) : t("sysmenu.emptyBin")}
+            onClick={() => tool("empty-bin")}
+          />
+        )}
+        {show("screenshot") && (
+          <OptionRow
+            testId="sysmenu-screenshot"
+            icon={Camera}
+            label={t("sysmenu.screenshot")}
+            title={t("sysmenu.screenshotHint")}
+            onClick={() => {
+              onClose();
+              // After the menu has closed, so it is not in the picture.
+              window.setTimeout(() => tool("screenshot"), 250);
+            }}
+          />
+        )}
+        {show("windows-settings") && <OptionRow testId="sysmenu-windows-settings" icon={Settings} label={t("sysmenu.windowsSettings")} title={t("sysmenu.windowsSettings")} onClick={() => settingsPage("ms-settings:")} />}
       </div>
 
       {/* Footer band, as on Start: the user on the left, settings and power on the right. */}

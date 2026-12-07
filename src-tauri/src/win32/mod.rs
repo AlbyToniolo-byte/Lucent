@@ -23,6 +23,7 @@ pub mod razer;
 pub mod recent;
 pub mod screen_time;
 pub mod sentinel;
+pub mod system_tools;
 pub mod tasks;
 pub mod taskbar;
 pub mod tray_icons;

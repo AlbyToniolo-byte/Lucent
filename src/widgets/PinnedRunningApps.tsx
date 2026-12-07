@@ -19,6 +19,7 @@ import { WindowPreviewCard } from "../components/WindowPreviewCard";
 import { getHub, useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
 import { canElevate, errorMessage, ipc, subscribe } from "../lib/ipc";
+import { unreadForApp } from "../lib/unread";
 import { patchSettings, usePreview, useSettings } from "../lib/hooks";
 import { START_PINS_MAX } from "../components/SystemMenu";
 import { exeKey, orderApps, stepVolume } from "../lib/dockApps";
@@ -137,6 +138,8 @@ function AppButton(props: {
   const ref = useRef<HTMLButtonElement | null>(null);
   const running = app.windows.length > 0;
   const allMinimized = running && app.windows.every((w) => w.isMinimized);
+  const unread = useSettings()?.unreadBadges === false ? null : unreadForApp(app.windows.map((w) => w.title), app.name, app.exePath);
+  const attention = app.windows.some((w) => w.attention);
 
   // macOS dock motion: the icon bounces while its app opens (click or file drop), nothing else.
   const [bouncing, setBouncing] = useState(false);
@@ -311,7 +314,7 @@ function AppButton(props: {
         data-mag=""
         data-mag-label={app.name}
         data-app-id={app.id}
-        className="lb-icon-btn lb-focus relative flex h-full shrink-0 flex-col items-center justify-center rounded-[12px]"
+        className={`lb-icon-btn lb-focus relative flex h-full shrink-0 flex-col items-center justify-center rounded-[12px]${attention ? " lb-attention" : ""}`}
         style={{
           width: "calc(var(--lb-icon) + 12px)",
           // `translate`, not `transform`: it composes with the magnification's own transforms.
@@ -352,7 +355,7 @@ function AppButton(props: {
       >
         <span
           data-mag-icon=""
-          className="flex items-center justify-center"
+          className="relative flex items-center justify-center"
           style={{ width: "var(--lb-icon)", height: "var(--lb-icon)", ["--lb-away" as string]: away }}
           // The bounce runs until the app has a window (checked once per hop, so it always lands), 10 s at most.
           onAnimationIteration={() => (running || Date.now() - bounceSince.current > 10_000) && setBouncing(false)}
@@ -367,6 +370,14 @@ function AppButton(props: {
             />
           ) : (
             <AppWindowIcon style={{ width: "var(--lb-icon)", height: "var(--lb-icon)" }} className={`lb-muted ${imgClass}`} />
+          )}
+          {unread !== null && (
+            <span
+              className={unread === "dot" ? "lb-badge lb-badge-dot" : "lb-badge"}
+              aria-label={typeof unread === "number" ? t("apps.unread", { name: app.name, n: unread }) : t("apps.unreadSome", { name: app.name })}
+            >
+              {typeof unread === "number" ? (unread > 99 ? "99+" : unread) : null}
+            </span>
           )}
         </span>
         <span
@@ -563,10 +574,13 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   useEffect(() => {
     let alive = true;
     let pending = false;
+    let again = false;
     const load = () => {
-      // No 1.5 s window enumeration while slid away (fullscreen app or auto-hide). `slidAway` re-runs
-      // this effect, so the list is read the moment the dock comes back, not up to 1.5 s into view.
-      if (pending || getHub().fullscreen) return;
+      // No window enumeration while slid away (fullscreen app or auto-hide). `slidAway` re-runs
+      // this effect, so the list is read the moment the dock comes back.
+      if (getHub().fullscreen) return;
+      // A change heard while a listing is in flight gets one more listing, not lost.
+      if (pending) return void (again = true);
       pending = true;
       ipc
         .listApps()
@@ -580,21 +594,43 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
           setApps(next);
         })
         .catch((e) => alive && setError(errorMessage(e)))
-        .finally(() => (pending = false));
+        .finally(() => {
+          pending = false;
+          if (again && alive) {
+            again = false;
+            load();
+          }
+        });
     };
     load();
-    const timer = window.setInterval(load, 1500);
+    // Windows opened, closed, renamed, minimized or flashing arrive as `apps:changed` (the shell hook on the
+    // sentinel window); the timer is a safety net for what the shell does not announce.
+    const timer = window.setInterval(load, 4000);
     const off = subscribe("apps:foreground", () => window.setTimeout(load, 60));
+    const offChanged = subscribe("apps:changed", load);
     return () => {
       alive = false;
       window.clearInterval(timer);
       off();
+      offChanged();
     };
   }, [preview, reloadKey, slidAway]);
 
   // ------------------------------------------------------------ reorder pinned icons by dragging
 
   const groupRef = useRef<HTMLDivElement | null>(null);
+
+  // Win+1 … Win+0 (win32/win_key.rs): the same as clicking that app, counted as shown on the dock.
+  const appHotkeys = useSettings()?.appHotkeys !== false;
+  useEffect(() => {
+    if (preview || !appHotkeys) return;
+    void ipc.setAppHotkeys(true).catch(() => undefined);
+    const off = subscribe("dock:app-hotkey", (index) => groupRef.current?.querySelectorAll<HTMLButtonElement>("[data-app-id]")[index]?.click());
+    return () => {
+      off();
+      void ipc.setAppHotkeys(false).catch(() => undefined);
+    };
+  }, [preview, appHotkeys]);
   /** `order`: pinned app ids as currently shown; `offset`: the dragged icon's shift from its slot. */
   const [drag, setDrag] = useState<{ id: string; order: string[]; offset: number } | null>(null);
   const swallowClick = useRef(false);

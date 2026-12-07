@@ -44,7 +44,7 @@ pub struct AppState {
 /// Restore the native taskbar and exit the process.
 pub fn restore_and_quit(app: &AppHandle, reason: &str) {
     win32::exit_log(&format!("quit: {reason}"));
-    win32::win_key::set_enabled(app, None);
+    win32::win_key::stop(app);
     taskbar::restore_for_exit();
     win32::arm_exit_watchdog();
     app.exit(0);
@@ -247,6 +247,9 @@ pub fn run() {
             commands::focus_app_window,
             commands::close_app_window,
             commands::set_win_key_search,
+            commands::set_app_hotkeys,
+            commands::system_tools,
+            commands::system_tool,
             commands::winkey_ack,
             commands::keyboard_layouts,
             commands::set_keyboard_layout,
@@ -401,6 +404,9 @@ pub fn run() {
                 SentinelEvent::BrightnessChanged(percent) => {
                     let _ = sentinel_handle.emit("brightness:changed", percent);
                 }
+                SentinelEvent::WindowsChanged => {
+                    let _ = sentinel_handle.emit_to("dock", "apps:changed", ());
+                }
                 SentinelEvent::ForegroundChanged(hwnd) => {
                     // Alt+Tab / Win key out of a fullscreen game: re-evaluate the dock right now.
                     window_manager::notify_foreground_changed();
@@ -451,7 +457,7 @@ pub fn run() {
                 win32::exit_log("run loop exit");
                 // Global hooks go before the process: each is removed on the thread that set it.
                 win32::genie::set_title_bar_hook(false);
-                win32::win_key::set_enabled(_app, None);
+                win32::win_key::stop(_app);
                 sentinel::stop();
             }
             taskbar::restore_for_exit();

@@ -65,6 +65,8 @@ pub struct AppWindow {
     pub title: String,
     pub is_minimized: bool,
     pub is_active: bool,
+    /// Flashing for attention (sentinel's shell hook) until activated.
+    pub attention: bool,
 }
 
 pub(crate) struct RawWindow {
@@ -561,6 +563,7 @@ pub fn list_apps() -> Vec<AppEntry> {
         title: w.title.clone(),
         is_minimized: unsafe { IsIconic(w.hwnd).as_bool() },
         is_active: w.hwnd.0 as isize == fg_raw,
+        attention: w.hwnd.0 as isize != fg_raw && super::sentinel::is_flashing(w.hwnd.0 as isize),
     };
 
     let mut used = vec![false; raw.len()];
