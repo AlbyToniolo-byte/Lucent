@@ -6,12 +6,13 @@
 // Windows that are not minimized also get a live DWM thumbnail drawn by Windows over their box
 // (`set_live_thumbnails`), so video and typing move in real time; the PNG stays underneath as fallback.
 
-import { Maximize2, Minus, X } from "lucide-react";
+import { Maximize2, Minus, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AppIcon } from "./AppIcon";
 import { useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
+import { exeKey } from "../lib/dockApps";
 import { clamp } from "../lib/format";
 import { useHitRegion } from "../lib/hitRegions";
 import { MAG_HEADROOM } from "../lib/magnify";
@@ -44,6 +45,9 @@ export function WindowPreviewCard(props: {
   const { app, anchor, onPointerEnter, onPointerLeave, onDone } = props;
   const { t } = useI18n();
   const position = useHub((s) => s.position);
+  const media = useHub((s) => s.media);
+  // This app is the one playing (« …!Spotify » and Spotify.exe): taskbar-style prev / play / next under its windows.
+  const playing = !!media?.available && !!app.exePath && !!media.sourceApp && exeKey(media.sourceApp) === exeKey(app.exePath);
   const ref = useRef<HTMLDivElement | null>(null);
   const [items, setItems] = useState<WindowPreview[]>(() => cache.get(app.id) ?? app.windows.map((w) => ({ ...w, thumbnail: null })));
   const [left, setLeft] = useState<number | null>(null);
@@ -211,6 +215,30 @@ export function WindowPreviewCard(props: {
                 )}
               </span>
             </button>
+            {playing && media && (
+              <span data-testid="window-preview-media" className="mt-1.5 flex items-center justify-center gap-1">
+                {([
+                  ["previous", SkipBack, t("common.previous"), media.canPrevious],
+                  ["toggle", media.status === "Playing" ? Pause : Play, t(media.status === "Playing" ? "common.pause" : "common.play"), true],
+                  ["next", SkipForward, t("common.next"), media.canNext],
+                ] as const).map(([action, Icon, label, enabled]) => (
+                  <button
+                    key={action}
+                    className="lb-preview-media lb-preview-ctl lb-focus flex h-6 w-8 items-center justify-center border-none"
+                    style={{ borderRadius: ITEM_RADIUS - ITEM_PAD }}
+                    aria-label={label}
+                    title={label}
+                    disabled={!enabled}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void ipc.mediaCommand(action).catch(() => undefined);
+                    }}
+                  >
+                    <Icon size={13} strokeWidth={2.2} fill={action === "toggle" ? "currentColor" : "none"} />
+                  </button>
+                ))}
+              </span>
+            )}
             <span className="absolute end-1.5 top-1.5 flex gap-0.5">
               {(["minimize", "maximize"] as const).map((action) => {
                 const Icon = action === "minimize" ? Minus : Maximize2;
