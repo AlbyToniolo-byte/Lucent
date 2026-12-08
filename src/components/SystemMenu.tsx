@@ -164,8 +164,13 @@ function OptionRow(props: { icon: LucideIcon; label: string; title: string; chec
     <div
       data-testid={testId}
       title={title}
-      className="lb-row flex min-w-0 items-center gap-2.5 py-1.5 ps-2.5 pe-2"
+      className="lb-row flex min-w-0 cursor-pointer items-center gap-2.5 py-1.5 ps-2.5 pe-2"
       style={{ borderRadius: INNER, background: "rgb(255 255 255 / 0.05)", boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.07)", opacity: busy ? 0.6 : 1 }}
+      // The whole row works like its switch / arrow; those keep their own click (and the keyboard).
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest("button, input, [role='switch']") || busy || checked === null) return;
+        onClick();
+      }}
     >
       <Icon size={16} strokeWidth={STROKE} className="shrink-0" style={{ color: checked ? "var(--lb-text)" : "var(--lb-muted)" }} />
       <span className="min-w-0 flex-1 truncate text-[12px] font-medium">{label}</span>
