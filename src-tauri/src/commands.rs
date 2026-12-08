@@ -884,23 +884,13 @@ pub fn schedule_notification(app: AppHandle, delay_ms: u64, title: String, body:
 /// (`admin`: elevated, after Windows' UAC prompt).
 #[tauri::command]
 pub async fn run_in_terminal(command: String, admin: bool) -> Result<(), String> {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NEW_CONSOLE: u32 = 0x10;
-    let command = command.trim();
+    let command = command.trim().to_string();
     if command.is_empty() || command.contains(['\r', '\n', '\0']) {
         return Err("invalid command".into());
     }
-    if admin {
-        let command = command.to_string();
-        return blocking(move || apps_enum::run_elevated_cmd(&command)).await.map(|_| crate::diagnostics::action("run-terminal", "admin"));
-    }
-    // raw_arg: cmd.exe parses its own line, Rust's quoting would mangle it.
-    std::process::Command::new("cmd.exe")
-        .raw_arg(format!("/k {command}"))
-        .creation_flags(CREATE_NEW_CONSOLE)
-        .spawn()
-        .map(|_| crate::diagnostics::action("run-terminal", ""))
-        .map_err(|e| e.to_string())
+    blocking(move || apps_enum::run_cmd(&command, admin)).await?;
+    crate::diagnostics::action("run-terminal", if admin { "admin" } else { "" });
+    Ok(())
 }
 
 /// Quick-add from the calendar flyout: a local event saved in SQLite and merged into the feed.
