@@ -112,7 +112,7 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
   const [windows, setWindows] = useState<AppEntry[]>([]);
   const [clips, setClips] = useState<ClipItem[]>([]);
   /** The clipboard history is kept (its widget is on the dock): « # » says so when it is not. */
-  const [clipsOn, setClipsOn] = useState(true);
+  const [clipsOn, setClipsOn] = useState<"on" | "missing" | "disabled">("on");
   const [hung, setHung] = useState<HungApp[] | null>(null);
   /** Key of the row waiting for its confirming second Enter. */
   const [armed, setArmed] = useState<string | null>(null);
@@ -234,10 +234,12 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
         // Clipboard history exists only while its widget is on the dock: never start it from here.
         void ipc
           .getLayout()
-          .then((l) => (l ?? []).some((i) => i.widgetId === "clipboard") && !getHub().settings?.disabledModules?.includes("clipboard"))
-          .then((on) => {
-            if (id === seq.current) setClipsOn(on);
-            return on ? ipc.clipboardList() : [];
+          .then((l) =>
+            getHub().settings?.disabledModules?.includes("clipboard") ? "disabled" : (l ?? []).some((i) => i.widgetId === "clipboard") ? "on" : "missing",
+          )
+          .then((state) => {
+            if (id === seq.current) setClipsOn(state);
+            return state === "on" ? ipc.clipboardList() : [];
           })
           .then((c) => id === seq.current && setClips(c))
           .catch(() => undefined);
@@ -418,7 +420,7 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
           )}
           {(!compact || (q && open)) && (isPath ? paths.length === 0 : items.every((i) => i.kind === "web" || i.kind === "url")) && (
             <div className="px-2 py-1.5 lb-muted" style={{ fontSize: "var(--lb-small)" }}>
-              {fileQuery === "" ? t("search.filesHint") : isPath ? t("search.noPath") : clipQuery !== null ? (clipsOn ? t("search.noClips") : t("search.clipsOff")) : t("search.noResults")}
+              {fileQuery === "" ? t("search.filesHint") : isPath ? t("search.noPath") : clipQuery !== null ? (clipsOn === "on" ? t("search.noClips") : clipsOn === "disabled" ? t("search.clipsDisabled") : t("search.clipsOff")) : t("search.noResults")}
             </div>
           )}
           {(!compact || open) && items.map((item, i) => {
