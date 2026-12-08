@@ -1,4 +1,5 @@
-// Windows Settings pages the search bar can open (« bluetooth », « schermo » -> ms-settings:bluetooth).
+// Windows Settings pages the search bar can open (« bluetooth », « schermo » -> ms-settings:bluetooth), and the
+// admin tools of the Win+X menu that are not Start entries (« gestione dispositivi »): `winx:<id>` -> `open_winx_item`.
 // Words in several languages (no short ones: « red » would also catch « reddit »); the page's translated label matches too (SearchWidget).
 
 import type { TranslationKey } from "../i18n";
@@ -24,4 +25,9 @@ export const WIN_SETTINGS: { uri: string; label: TranslationKey; words: string[]
   { uri: "ms-settings:mousetouchpad", label: "winset.mouse", words: ["mouse", "touchpad", "souris", "ratón", "maus", "muis"] },
   { uri: "ms-settings:privacy", label: "winset.privacy", words: ["privacy", "confidentialité", "privacidad", "datenschutz", "privacidade", "gizlilik"] },
   { uri: "ms-settings:about", label: "winset.about", words: ["about", "system info", "pc name", "informazioni", "info sistema", "à propos", "acerca de", "sobre", "hakkında"] },
+  { uri: "winx:devmgmt", label: "winx.devmgmt", words: ["device manager", "devmgmt", "gestione dispositivi", "gestore dispositivi", "gestionnaire de périphériques", "administrador de dispositivos", "geräte-manager", "apparaatbeheer", "gerenciador de dispositivos", "aygıt yöneticisi"] },
+  { uri: "winx:diskmgmt", label: "winx.diskmgmt", words: ["disk management", "diskmgmt", "partition", "gestione disco", "gestione dischi", "partizioni", "gestion des disques", "administración de discos", "datenträgerverwaltung", "schijfbeheer", "gerenciamento de disco", "disk yönetimi"] },
+  { uri: "winx:compmgmt", label: "winx.compmgmt", words: ["computer management", "compmgmt", "gestione computer", "gestion de l'ordinateur", "administración de equipos", "computerverwaltung", "computerbeheer", "gerenciamento do computador", "bilgisayar yönetimi"] },
+  { uri: "winx:eventvwr", label: "winx.eventvwr", words: ["event viewer", "eventvwr", "visualizzatore eventi", "registro eventi", "observateur d'événements", "visor de eventos", "ereignisanzeige", "logboeken", "visualizador de eventos", "olay görüntüleyicisi"] },
+  { uri: "winx:network", label: "winx.network", words: ["network connections", "ncpa", "adapter", "connessioni di rete", "schede di rete", "connexions réseau", "conexiones de red", "netzwerkverbindungen", "netwerkverbindingen", "conexões de rede", "ağ bağlantıları"] },
 ];
