@@ -9,7 +9,7 @@
 // that history), Lock / Sleep / Restart / Shut down / New desktop, and « kill » lists apps that stopped
 // responding. Restart, Shut down and ending an app need a second Enter (the row turns red first).
 // Windows Settings pages by name (« bluetooth », « schermo »); « timer 10m » and « ricorda 18:00 testo » schedule a
-// notification; « > ipconfig » runs the line in a Command Prompt; « #text » lists only clipboard texts (Enter pastes).
+// notification; « > ipconfig » runs the line in a Command Prompt (Ctrl+Shift+Enter: as administrator); « #text » lists only clipboard texts (Enter pastes).
 //   ↑ / ↓ select · Enter launches and dismisses · Ctrl+Shift+Enter runs an app as administrator · Esc / click outside closes.
 // 1x1: only the magnifying glass; a click (or the Windows key, `winKeySearch`) opens the flyout with the input.
 // With `winKeySearch` on, the main dock's widget asks the backend for the lone-Win hook while it is mounted.
@@ -337,6 +337,10 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
         ipc.launchAppAdmin(item.hit.path).then(dismiss, (err) => setError(errorMessage(err)));
         return;
       }
+      if (e.ctrlKey && e.shiftKey && item?.kind === "quick" && item.cmd.kind === "run" && !preview) {
+        ipc.runInTerminal(item.cmd.command, true).then(dismiss, (err) => setError(errorMessage(err)));
+        return;
+      }
       run(item);
     } else if (e.key === "Escape") {
       e.preventDefault();
@@ -552,6 +556,7 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
           })}
           <div className="mt-1 px-2 lb-faint" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>
             {t("search.hint")}
+            {quick?.kind === "run" && ` · ${t("search.runAdminHint")}`}
           </div>
           {error && (
             <div className="truncate px-2" style={{ fontSize: "var(--lb-small)", color: "var(--lb-red)" }} title={error}>

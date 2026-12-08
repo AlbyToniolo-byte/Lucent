@@ -733,6 +733,7 @@ export const zh: Dictionary = {
   "search.timer": "开始 {time} 计时器",
   "search.remind": "提醒 {time} · {text}",
   "search.run": "在终端中运行：{command}",
+  "search.runAdminHint": "Ctrl+Shift+Enter：以管理员身份",
   "search.timerDone": "计时结束",
   "search.timerDoneBody": "已过去 {time}",
   "search.reminder": "提醒",

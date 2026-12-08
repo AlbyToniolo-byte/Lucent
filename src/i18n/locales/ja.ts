@@ -733,6 +733,7 @@ export const ja: Dictionary = {
   "search.timer": "{time} のタイマーを開始",
   "search.remind": "リマインダー {time} · {text}",
   "search.run": "ターミナルで実行: {command}",
+  "search.runAdminHint": "Ctrl+Shift+Enter: 管理者として",
   "search.timerDone": "タイマー終了",
   "search.timerDoneBody": "{time} が経過しました",
   "search.reminder": "リマインダー",

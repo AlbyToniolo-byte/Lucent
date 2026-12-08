@@ -733,6 +733,7 @@ export const fa: Dictionary = {
   "search.timer": "شروع تایمر {time}",
   "search.remind": "یادآوری {time} · {text}",
   "search.run": "اجرا در ترمینال: {command}",
+  "search.runAdminHint": "Ctrl+Shift+Enter: به‌عنوان مدیر",
   "search.timerDone": "تایمر تمام شد",
   "search.timerDoneBody": "{time} گذشت",
   "search.reminder": "یادآوری",

@@ -733,6 +733,7 @@ export const ar: Dictionary = {
   "search.timer": "بدء مؤقت لمدة {time}",
   "search.remind": "تذكير {time} · {text}",
   "search.run": "تشغيل في الطرفية: {command}",
+  "search.runAdminHint": "Ctrl+Shift+Enter: كمسؤول",
   "search.timerDone": "انتهى المؤقت",
   "search.timerDoneBody": "مرّت {time}",
   "search.reminder": "تذكير",

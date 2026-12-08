@@ -1117,6 +1117,17 @@ pub fn launch_elevated(target: &str) -> Result<(), String> {
     })
 }
 
+/// Search bar « > command » with Ctrl+Shift+Enter: the line in an elevated Command Prompt (UAC prompt).
+pub fn run_elevated_cmd(command: &str) -> Result<(), String> {
+    let args = format!("/k {command}");
+    on_launch_thread(move || {
+        unsafe {
+            let _ = AllowSetForegroundWindow(ASFW_ANY);
+        }
+        shell_exec("runas", "cmd.exe", Some(&args), SW_SHOWNORMAL)
+    })
+}
+
 /// Runs an app's uninstaller (`uninstall::uninstall`), elevated for a machine-wide install. Brought to the
 /// front like any launch: the dock never activates, so its prompts would otherwise open behind the user's app.
 pub fn run_uninstaller(file: String, args: String, elevate: bool) -> Result<(), String> {
