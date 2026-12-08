@@ -739,6 +739,7 @@ export const de: Dictionary = {
   "search.reminder": "Erinnerung",
   "search.noClips": "Kein kopierter Text passt",
   "search.clipsOff": "Der Zwischenablageverlauf braucht das Zwischenablage-Widget im Dock",
+  "search.clipsDisabled": "Das Zwischenablage-Widget ist unter Einstellungen → Module und Rezepte ausgeschaltet: einschalten und dann zum Dock hinzufügen",
   "sysmenu.keepAwakeHint": "Der PC geht nicht in den Standby und der Bildschirm bleibt an, bis du das ausschaltest oder Lucent beendest",
   "sysmenu.darkTheme": "Dunkles Design",
   "sysmenu.darkThemeHint": "Windows-Apps, Taskleiste und Start im dunklen Modus",

@@ -739,6 +739,7 @@ export const ar: Dictionary = {
   "search.reminder": "تذكير",
   "search.noClips": "لا يوجد نص منسوخ مطابق",
   "search.clipsOff": "يحتاج سجل الحافظة إلى أداة الحافظة في الشريط",
+  "search.clipsDisabled": "أداة الحافظة متوقفة في الإعدادات ← الوحدات والوصفات: شغّلها ثم أضفها إلى الشريط",
   "sysmenu.keepAwakeHint": "لن ينتقل الكمبيوتر إلى السكون وستبقى الشاشة مضاءة حتى توقف هذا الخيار أو تغلق Lucent",
   "sysmenu.darkTheme": "السمة الداكنة",
   "sysmenu.darkThemeHint": "تطبيقات Windows وشريط المهام وقائمة ابدأ في الوضع الداكن",

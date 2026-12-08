@@ -739,6 +739,7 @@ export const tr: Dictionary = {
   "search.reminder": "Anımsatıcı",
   "search.noClips": "Eşleşen kopyalanmış metin yok",
   "search.clipsOff": "Pano geçmişi için Pano widget'ı dock'ta olmalı",
+  "search.clipsDisabled": "Pano widget'ı Ayarlar → Modüller ve tarifler'de kapalı: açın, sonra dock'a ekleyin",
   "sysmenu.keepAwakeHint": "Bunu kapatana veya Lucent'ten çıkana kadar bilgisayar uyku moduna geçmez ve ekran açık kalır",
   "sysmenu.darkTheme": "Koyu tema",
   "sysmenu.darkThemeHint": "Windows uygulamaları, görev çubuğu ve Başlat koyu modda",

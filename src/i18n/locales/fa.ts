@@ -739,6 +739,7 @@ export const fa: Dictionary = {
   "search.reminder": "یادآوری",
   "search.noClips": "هیچ متن کپی‌شده‌ای مطابقت ندارد",
   "search.clipsOff": "تاریخچه کلیپ‌بورد به ویجت کلیپ‌بورد در داک نیاز دارد",
+  "search.clipsDisabled": "ویجت کلیپ‌بورد در تنظیمات ← ماژول‌ها و دستورها خاموش است: روشنش کنید و به داک اضافه کنید",
   "sysmenu.keepAwakeHint": "تا وقتی این را خاموش کنید یا از Lucent خارج شوید، رایانه به خواب نمی‌رود و صفحه روشن می‌ماند",
   "sysmenu.darkTheme": "پوستهٔ تیره",
   "sysmenu.darkThemeHint": "برنامه‌های Windows، نوار وظیفه و Start در حالت تیره",

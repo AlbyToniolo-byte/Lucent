@@ -739,6 +739,7 @@ export const pt: Dictionary = {
   "search.reminder": "Lembrete",
   "search.noClips": "Nenhum texto copiado corresponde",
   "search.clipsOff": "O histórico da área de transferência precisa do widget Área de transferência no dock",
+  "search.clipsDisabled": "O widget Área de transferência está desligado em Configurações → Módulos e receitas: ligue-o e adicione-o ao dock",
   "sysmenu.keepAwakeHint": "O PC não entra em suspensão e o ecrã fica ligado até desativar isto ou sair do Lucent",
   "sysmenu.darkTheme": "Tema escuro",
   "sysmenu.darkThemeHint": "Apps do Windows, barra de tarefas e Iniciar em modo escuro",

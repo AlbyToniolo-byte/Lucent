@@ -739,6 +739,7 @@ export const it: Dictionary = {
   "search.reminder": "Promemoria",
   "search.noClips": "Nessun testo copiato corrisponde",
   "search.clipsOff": "La cronologia degli appunti richiede il widget Appunti nel dock",
+  "search.clipsDisabled": "Il widget Appunti è spento in Impostazioni → Moduli e ricette: riaccendilo e poi aggiungilo al dock",
   "sysmenu.keepAwakeHint": "Il PC non va in sospensione e lo schermo resta acceso finché non lo disattivi o chiudi Lucent",
   "sysmenu.darkTheme": "Tema scuro",
   "sysmenu.darkThemeHint": "App di Windows, barra delle applicazioni e Start in modalità scura",

@@ -752,6 +752,7 @@ export const nl: Dictionary = {
   "search.reminder": "Herinnering",
   "search.noClips": "Geen gekopieerde tekst komt overeen",
   "search.clipsOff": "De klembordgeschiedenis heeft de Klembord-widget in het dock nodig",
+  "search.clipsDisabled": "De Klembord-widget staat uit in Instellingen → Modules en recepten: zet hem aan en voeg hem toe aan het dock",
   "sysmenu.keepAwakeHint": "De pc gaat niet in slaapstand en het scherm blijft aan tot je dit uitzet of Lucent afsluit",
   "sysmenu.darkTheme": "Donker thema",
   "sysmenu.darkThemeHint": "Windows-apps, taakbalk en Start in donkere modus",

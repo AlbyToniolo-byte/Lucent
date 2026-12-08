@@ -739,6 +739,7 @@ export const es: Dictionary = {
   "search.reminder": "Recordatorio",
   "search.noClips": "Ningún texto copiado coincide",
   "search.clipsOff": "El historial del portapapeles necesita el widget Portapapeles en el dock",
+  "search.clipsDisabled": "El widget Portapapeles está desactivado en Configuración → Módulos y recetas: actívalo y luego añádelo al dock",
   "sysmenu.keepAwakeHint": "El PC no se suspende y la pantalla sigue encendida hasta que lo desactives o cierres Lucent",
   "sysmenu.darkTheme": "Tema oscuro",
   "sysmenu.darkThemeHint": "Aplicaciones de Windows, barra de tareas e Inicio en modo oscuro",

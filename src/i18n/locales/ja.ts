@@ -739,6 +739,7 @@ export const ja: Dictionary = {
   "search.reminder": "リマインダー",
   "search.noClips": "一致するコピー済みテキストはありません",
   "search.clipsOff": "クリップボード履歴にはドックのクリップボード ウィジェットが必要です",
+  "search.clipsDisabled": "クリップボード ウィジェットは 設定 → モジュールとレシピ でオフになっています。オンにしてからドックに追加してください",
   "sysmenu.keepAwakeHint": "オフにするか Lucent を終了するまで、PC はスリープせず画面もオンのままです",
   "sysmenu.darkTheme": "ダークテーマ",
   "sysmenu.darkThemeHint": "Windows アプリ、タスクバー、スタートをダークモードに",

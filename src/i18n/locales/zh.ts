@@ -739,6 +739,7 @@ export const zh: Dictionary = {
   "search.reminder": "提醒",
   "search.noClips": "没有匹配的已复制文本",
   "search.clipsOff": "剪贴板历史需要停靠栏上的剪贴板小组件",
+  "search.clipsDisabled": "剪贴板小组件已在 设置 → 模块和配方 中关闭：请开启后再添加到停靠栏",
   "sysmenu.keepAwakeHint": "在你关闭此项或退出 Lucent 之前，电脑不会睡眠，屏幕保持开启",
   "sysmenu.darkTheme": "深色主题",
   "sysmenu.darkThemeHint": "Windows 应用、任务栏和开始菜单使用深色模式",
