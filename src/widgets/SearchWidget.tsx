@@ -313,7 +313,9 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
                 : item.kind === "clip"
                   ? ipc.clipboardPaste(item.clip.id)
                   : item.kind === "setting"
-                    ? ipc.openTarget(item.uri)
+                    ? item.uri.startsWith("winx:")
+                      ? ipc.openWinxItem(item.uri.slice(5))
+                      : ipc.openTarget(item.uri)
                     : item.kind === "quick"
                       ? runQuick(item.cmd)
                       : item.kind === "url"
@@ -522,7 +524,7 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
                   <Cog size={18} className="mx-[3px] shrink-0" style={{ color: "var(--lb-accent)" }} />
                   <span className="min-w-0 flex-1 truncate font-medium">{t(item.label)}</span>
                   <span className="shrink-0 lb-faint" style={{ fontSize: "var(--lb-small)" }}>
-                    {t("search.winSettings")}
+                    {item.uri.startsWith("winx:") ? t("search.app") : t("search.winSettings")}
                   </span>
                 </button>
               );

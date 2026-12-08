@@ -1128,14 +1128,16 @@ pub fn launch_elevated(target: &str) -> Result<(), String> {
     })
 }
 
-/// Search bar « > command » with Ctrl+Shift+Enter: the line in an elevated Command Prompt (UAC prompt).
-pub fn run_elevated_cmd(command: &str) -> Result<(), String> {
-    let args = format!("/k {command}");
+/// Search bar « > command »: the line in a new Command Prompt that stays open, in the user's folder; `admin`: elevated
+/// (UAC prompt). Through ShellExecute, like a double-click: a console spawned straight from this GUI process
+/// inherited its missing std handles, and cmd.exe quit at once.
+pub fn run_cmd(command: &str, admin: bool) -> Result<(), String> {
+    let args = format!("/k cd /d \"%USERPROFILE%\" & {command}");
     on_launch_thread(move || {
         unsafe {
             let _ = AllowSetForegroundWindow(ASFW_ANY);
         }
-        shell_exec("runas", "cmd.exe", Some(&args), SW_SHOWNORMAL)
+        shell_exec(if admin { "runas" } else { "open" }, "cmd.exe", Some(&args), SW_SHOWNORMAL)
     })
 }
 
