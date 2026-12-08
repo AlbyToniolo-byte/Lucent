@@ -356,6 +356,7 @@ export function acquireWinKey(): () => void {
   };
 }
 
-/** « Run as administrator » applies to desktop apps: not to internet shortcuts, web apps or Store apps. */
+/** « Run as administrator » applies to desktop apps and Start entries: not to internet shortcuts or web apps. */
 export const canElevate = (path: string, exe?: string | null) =>
-  !/\.url$/i.test(path) && !(/^shell:/i.test(path) && /_crx_|!/.test(path)) && !/\\WindowsApps\\/i.test(exe ?? "");
+  // A Start entry (packaged apps such as Windows Terminal) elevates through the entry itself, whatever its exe is.
+  !/\.url$/i.test(path) && !/_crx_/.test(path) && (/^shell:/i.test(path) || !/\\WindowsApps\\/i.test(exe ?? ""));

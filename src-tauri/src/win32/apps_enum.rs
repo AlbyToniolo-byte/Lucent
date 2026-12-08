@@ -1100,7 +1100,8 @@ fn with_flag(args: &str, flag: &str) -> String {
 }
 
 /// « Exécuter en tant qu'administrateur »: the `runas` verb (Windows shows its UAC prompt). `.exe` / `.lnk` targets,
-/// and Start entries of desktop apps (run through their executable); Store apps and web apps cannot be elevated.
+/// Start entries of desktop apps (run through their executable) and packaged desktop apps such as Windows Terminal;
+/// web apps cannot be elevated.
 /// `target` is validated by the caller.
 pub fn launch_elevated(target: &str) -> Result<(), String> {
     let target = target.to_string();
@@ -1108,12 +1109,22 @@ pub fn launch_elevated(target: &str) -> Result<(), String> {
         unsafe {
             let _ = AllowSetForegroundWindow(ASFW_ANY);
         }
-        let file = if target.starts_with(super::app_search::APPS_FOLDER_PREFIX) {
-            desktop_exe(&target).ok_or("Store apps cannot run as administrator")?
-        } else {
-            target
+        let Some(aumid) = target.strip_prefix(super::app_search::APPS_FOLDER_PREFIX) else {
+            return shell_exec("runas", &target, None, SW_SHOWNORMAL);
         };
-        shell_exec("runas", &file, None, SW_SHOWNORMAL)
+        if let Some(exe) = desktop_exe(&target) {
+            return shell_exec("runas", &exe, None, SW_SHOWNORMAL);
+        }
+        if aumid.contains("_crx_") {
+            return Err("web apps cannot run as administrator".into());
+        }
+        // Windows Terminal: its `wt.exe` alias elevates for sure (Win+X does the same).
+        if aumid.starts_with("Microsoft.WindowsTerminal") {
+            return shell_exec("runas", "wt.exe", None, SW_SHOWNORMAL);
+        }
+        // Other packaged apps: the Start entry's own « Run as administrator » (desktop apps in a package have it;
+        // Windows answers an error for the others).
+        shell_exec("runas", &target, None, SW_SHOWNORMAL)
     })
 }
 
