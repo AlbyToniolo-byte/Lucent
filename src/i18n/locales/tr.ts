@@ -733,6 +733,7 @@ export const tr: Dictionary = {
   "search.timer": "{time} zamanlayıcı başlat",
   "search.remind": "Anımsatıcı {time} · {text}",
   "search.run": "Terminalde çalıştır: {command}",
+  "search.runAdminHint": "Ctrl+Shift+Enter: yönetici olarak",
   "search.timerDone": "Zamanlayıcı bitti",
   "search.timerDoneBody": "{time} geçti",
   "search.reminder": "Anımsatıcı",

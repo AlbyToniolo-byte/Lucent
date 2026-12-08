@@ -880,14 +880,19 @@ pub fn schedule_notification(app: AppHandle, delay_ms: u64, title: String, body:
     Ok(())
 }
 
-/// Search bar « > ipconfig »: the line the user typed, in a new Command Prompt that stays open.
+/// Search bar « > ipconfig »: the line the user typed, in a new Command Prompt that stays open
+/// (`admin`: elevated, after Windows' UAC prompt).
 #[tauri::command]
-pub fn run_in_terminal(command: String) -> Result<(), String> {
+pub async fn run_in_terminal(command: String, admin: bool) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     const CREATE_NEW_CONSOLE: u32 = 0x10;
     let command = command.trim();
     if command.is_empty() || command.contains(['\r', '\n', '\0']) {
         return Err("invalid command".into());
+    }
+    if admin {
+        let command = command.to_string();
+        return blocking(move || apps_enum::run_elevated_cmd(&command)).await.map(|_| crate::diagnostics::action("run-terminal", "admin"));
     }
     // raw_arg: cmd.exe parses its own line, Rust's quoting would mangle it.
     std::process::Command::new("cmd.exe")

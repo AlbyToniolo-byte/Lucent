@@ -733,6 +733,7 @@ export const es: Dictionary = {
   "search.timer": "Iniciar un temporizador de {time}",
   "search.remind": "Recordatorio {time} · {text}",
   "search.run": "Ejecutar en la terminal: {command}",
+  "search.runAdminHint": "Ctrl+Mayús+Intro: como admin",
   "search.timerDone": "Temporizador terminado",
   "search.timerDoneBody": "Han pasado {time}",
   "search.reminder": "Recordatorio",

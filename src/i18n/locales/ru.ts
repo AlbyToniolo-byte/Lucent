@@ -733,6 +733,7 @@ export const ru: Dictionary = {
   "search.timer": "Запустить таймер на {time}",
   "search.remind": "Напоминание {time} · {text}",
   "search.run": "Выполнить в терминале: {command}",
+  "search.runAdminHint": "Ctrl+Shift+Enter: от администратора",
   "search.timerDone": "Таймер истёк",
   "search.timerDoneBody": "Прошло {time}",
   "search.reminder": "Напоминание",

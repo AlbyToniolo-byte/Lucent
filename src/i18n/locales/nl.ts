@@ -746,6 +746,7 @@ export const nl: Dictionary = {
   "search.timer": "Timer van {time} starten",
   "search.remind": "Herinnering {time} · {text}",
   "search.run": "Uitvoeren in terminal: {command}",
+  "search.runAdminHint": "Ctrl+Shift+Enter: als beheerder",
   "search.timerDone": "Timer afgelopen",
   "search.timerDoneBody": "{time} verstreken",
   "search.reminder": "Herinnering",

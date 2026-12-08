@@ -733,6 +733,7 @@ export const ko: Dictionary = {
   "search.timer": "{time} 타이머 시작",
   "search.remind": "미리 알림 {time} · {text}",
   "search.run": "터미널에서 실행: {command}",
+  "search.runAdminHint": "Ctrl+Shift+Enter: 관리자로",
   "search.timerDone": "타이머 종료",
   "search.timerDoneBody": "{time} 지났습니다",
   "search.reminder": "미리 알림",

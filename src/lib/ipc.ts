@@ -115,7 +115,7 @@ export const ipc = {
   systemTools: () => invoke<SystemTools>("system_tools"),
   systemTool: (action: "dark-on" | "dark-off" | "awake-on" | "awake-off" | "empty-bin" | "screenshot") => invoke<SystemTools>("system_tool", { action }),
   scheduleNotification: (delayMs: number, title: string, body: string) => invoke<void>("schedule_notification", { delayMs, title, body }),
-  runInTerminal: (command: string) => invoke<void>("run_in_terminal", { command }),
+  runInTerminal: (command: string, admin = false) => invoke<void>("run_in_terminal", { command, admin }),
   setAppHotkeys: (enabled: boolean) => invoke<void>("set_app_hotkeys", { enabled }),
   winKeyAck: (press: number) => invoke<void>("winkey_ack", { press }),
   /** `null`: this is the latest version; else the version now downloading (it installs and relaunches Lucent). */
@@ -356,6 +356,7 @@ export function acquireWinKey(): () => void {
   };
 }
 
-/** « Run as administrator » applies to desktop apps: not to internet shortcuts, web apps or Store apps. */
+/** « Run as administrator » applies to desktop apps and Start entries: not to internet shortcuts or web apps. */
 export const canElevate = (path: string, exe?: string | null) =>
-  !/\.url$/i.test(path) && !(/^shell:/i.test(path) && /_crx_|!/.test(path)) && !/\\WindowsApps\\/i.test(exe ?? "");
+  // A Start entry (packaged apps such as Windows Terminal) elevates through the entry itself, whatever its exe is.
+  !/\.url$/i.test(path) && !/_crx_/.test(path) && (/^shell:/i.test(path) || !/\\WindowsApps\\/i.test(exe ?? ""));
