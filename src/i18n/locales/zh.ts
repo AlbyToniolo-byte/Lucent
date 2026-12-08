@@ -752,6 +752,8 @@ export const zh: Dictionary = {
   "settings.unreadBadgesHint": "显示 WhatsApp、Telegram、Discord 等应用在窗口标题中写出的未读消息数",
   "settings.sysmenuTools": "Lucent 菜单",
   "settings.sysmenuToolsHint": "选择 Lucent 菜单在固定应用下方显示哪些控件",
+  "settings.sysmenuOpen": "打开方式",
+  "settings.sysmenuShown": "显示的控件",
   "sysmenu.power": "电源",
   "sysmenu.lock": "锁定",
   "sysmenu.sleep": "睡眠",

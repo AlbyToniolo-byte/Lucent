@@ -752,6 +752,8 @@ export const ar: Dictionary = {
   "settings.unreadBadgesHint": "تعرض عدد الرسائل غير المقروءة الذي تكتبه تطبيقات مثل WhatsApp وTelegram وDiscord في عنوان نافذتها",
   "settings.sysmenuTools": "قائمة Lucent",
   "settings.sysmenuToolsHint": "اختر عناصر التحكم التي تعرضها قائمة Lucent أسفل التطبيقات المثبتة",
+  "settings.sysmenuOpen": "الفتح",
+  "settings.sysmenuShown": "عناصر التحكم المعروضة",
   "sysmenu.power": "الطاقة",
   "sysmenu.lock": "قفل",
   "sysmenu.sleep": "سكون",

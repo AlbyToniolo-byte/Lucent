@@ -752,6 +752,8 @@ export const ru: Dictionary = {
   "settings.unreadBadgesHint": "Показывает число непрочитанных сообщений, которое WhatsApp, Telegram, Discord и другие пишут в заголовке окна",
   "settings.sysmenuTools": "Меню Lucent",
   "settings.sysmenuToolsHint": "Выберите, какие элементы управления меню Lucent показывает под закреплёнными приложениями",
+  "settings.sysmenuOpen": "Открытие",
+  "settings.sysmenuShown": "Показываемые элементы",
   "sysmenu.power": "Питание",
   "sysmenu.lock": "Заблокировать",
   "sysmenu.sleep": "Сон",

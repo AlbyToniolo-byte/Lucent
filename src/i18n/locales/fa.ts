@@ -752,6 +752,8 @@ export const fa: Dictionary = {
   "settings.unreadBadgesHint": "تعداد پیام‌های خوانده‌نشده‌ای را که برنامه‌هایی مانند WhatsApp، Telegram یا Discord در عنوان پنجره می‌نویسند نشان می‌دهد",
   "settings.sysmenuTools": "منوی Lucent",
   "settings.sysmenuToolsHint": "انتخاب کنید منوی Lucent کدام کنترل‌ها را زیر برنامه‌های سنجاق‌شده نشان دهد",
+  "settings.sysmenuOpen": "باز شدن",
+  "settings.sysmenuShown": "کنترل‌های نمایش‌داده‌شده",
   "sysmenu.power": "انرژی",
   "sysmenu.lock": "قفل",
   "sysmenu.sleep": "خواب",

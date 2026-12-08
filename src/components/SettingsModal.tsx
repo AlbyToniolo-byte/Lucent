@@ -26,6 +26,7 @@ import {
   Puzzle,
   RefreshCw,
   Search,
+  LayoutList,
   Settings2,
   SlidersHorizontal,
   Download,
@@ -59,10 +60,16 @@ import { CitySearch } from "../widgets/WeatherWidget";
 import { PRAYER_METHODS, PrayerAlertControls, PrayerPlacePicker } from "../widgets/PrayerTimesWidget";
 import type { AccountStatus, AppEntry, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode } from "../types/lucent";
 
-type Tab = "general" | "appearance" | "widgets" | "modules" | "calendar" | "accounts" | "integrations" | "automations" | "advanced" | "report";
+type Tab = "general" | "sysmenu" | "appearance" | "widgets" | "modules" | "calendar" | "accounts" | "integrations" | "automations" | "advanced" | "report";
 
 const NAV: Array<{ group: TranslationKey; items: Array<{ id: Tab; label: TranslationKey; icon: LucideIcon }> }> = [
-  { group: "settings.group.general", items: [{ id: "general", label: "settings.tab.general", icon: Settings2 }] },
+  {
+    group: "settings.group.general",
+    items: [
+      { id: "general", label: "settings.tab.general", icon: Settings2 },
+      { id: "sysmenu", label: "settings.sysmenuTools", icon: LayoutList },
+    ],
+  },
   { group: "settings.group.appearance", items: [{ id: "appearance", label: "settings.tab.appearance", icon: Palette }] },
   {
     group: "settings.group.widgets",
@@ -103,12 +110,12 @@ const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: Translation
   { tab: "general", label: "settings.animSpeed", hint: "settings.animSpeedHint" },
   { tab: "general", label: "settings.launchAtLogin" },
   { tab: "general", label: "settings.ecoMode", hint: "settings.ecoModeHint" },
-  { tab: "general", label: "settings.winKeyMenu", hint: "settings.winKeyMenuHint" },
+  { tab: "sysmenu", label: "settings.winKeyMenu", hint: "settings.winKeyMenuHint" },
   { tab: "general", label: "settings.winKeySearch", hint: "settings.winKeySearchHint" },
   { tab: "general", label: "settings.searchHotkey", hint: "settings.searchHotkeyHint" },
   { tab: "general", label: "settings.appHotkeys", hint: "settings.appHotkeysHint" },
   { tab: "general", label: "settings.unreadBadges", hint: "settings.unreadBadgesHint" },
-  { tab: "general", label: "settings.sysmenuTools", hint: "settings.sysmenuToolsHint" },
+  { tab: "sysmenu", label: "settings.sysmenuShown", hint: "settings.sysmenuToolsHint" },
   { tab: "widgets", label: "settings.addWidgets", hint: "settings.addWidgetsDesc" },
   { tab: "general", label: "settings.language" },
   { tab: "general", label: "settings.timeFormat", hint: "settings.timeFormatHint" },
@@ -439,6 +446,33 @@ function SearchHotkeyRow({ on }: { on: boolean }) {
   );
 }
 
+/** Everything about the Lucent menu: how it opens, which controls it shows. */
+function SysmenuTab({ s }: { s: Settings }) {
+  const { t } = useI18n();
+  return (
+    <Bento>
+      <Section title={t("settings.sysmenuOpen")}>
+        <Row label={t("settings.winKeyMenu")} hint={t("settings.winKeyMenuHint")}>
+          <Toggle label={t("settings.winKeyMenu")} checked={s.winKeyMenu === true} onChange={(v) => update((x) => ({ ...x, winKeyMenu: v, winKeySearch: v ? false : x.winKeySearch }))} />
+        </Row>
+      </Section>
+      <Section title={t("settings.sysmenuShown")} description={t("settings.sysmenuToolsHint")}>
+        <div className="grid grid-cols-2 gap-x-4">
+          {MENU_TOOLS.map(([id, label]) => (
+            <Row key={id} label={t(label)}>
+              <Toggle
+                label={t(label)}
+                checked={!(s.sysmenuHidden ?? []).includes(id)}
+                onChange={(v) => update((x) => ({ ...x, sysmenuHidden: v ? (x.sysmenuHidden ?? []).filter((h) => h !== id) : [...(x.sysmenuHidden ?? []), id] }))}
+              />
+            </Row>
+          ))}
+        </div>
+      </Section>
+    </Bento>
+  );
+}
+
 function GeneralTab({ s }: { s: Settings }) {
   const { t, lang } = useI18n();
   const taskbarOptions: Array<{ value: TaskbarMode; label: string }> = [
@@ -537,28 +571,12 @@ function GeneralTab({ s }: { s: Settings }) {
           </Row>
         )}
       </Section>
-      <Section title={t("settings.sysmenuTools")} description={t("settings.sysmenuToolsHint")}>
-        <div className="grid grid-cols-2 gap-x-4">
-          {MENU_TOOLS.map(([id, label]) => (
-            <Row key={id} label={t(label)}>
-              <Toggle
-                label={t(label)}
-                checked={!(s.sysmenuHidden ?? []).includes(id)}
-                onChange={(v) => update((x) => ({ ...x, sysmenuHidden: v ? (x.sysmenuHidden ?? []).filter((h) => h !== id) : [...(x.sysmenuHidden ?? []), id] }))}
-              />
-            </Row>
-          ))}
-        </div>
-      </Section>
       <Section title={t("settings.startupKeys")}>
         <Row label={t("settings.launchAtLogin")}>
           <Toggle label={t("settings.launchAtLogin")} checked={s.launchAtLogin} onChange={(v) => update((x) => ({ ...x, launchAtLogin: v }))} />
         </Row>
         <Row label={t("settings.ecoMode")} hint={t("settings.ecoModeHint")}>
           <Toggle label={t("settings.ecoMode")} checked={s.ecoMode} onChange={(v) => update((x) => ({ ...x, ecoMode: v }))} />
-        </Row>
-        <Row label={t("settings.winKeyMenu")} hint={t("settings.winKeyMenuHint")}>
-          <Toggle label={t("settings.winKeyMenu")} checked={s.winKeyMenu === true} onChange={(v) => update((x) => ({ ...x, winKeyMenu: v, winKeySearch: v ? false : x.winKeySearch }))} />
         </Row>
         <Row label={t("settings.winKeySearch")} hint={t("settings.winKeySearchHint")}>
           <Toggle label={t("settings.winKeySearch")} checked={s.winKeySearch === true} onChange={(v) => update((x) => ({ ...x, winKeySearch: v, winKeyMenu: v ? false : x.winKeyMenu }))} />
@@ -2121,6 +2139,8 @@ export function SettingsModal() {
               <div className="py-10 text-center lb-muted">{t("common.loading")}</div>
             ) : tab === "general" ? (
               <GeneralTab s={settings} />
+            ) : tab === "sysmenu" ? (
+              <SysmenuTab s={settings} />
             ) : tab === "appearance" ? (
               <AppearanceTab s={settings} />
             ) : tab === "widgets" ? (

@@ -752,6 +752,8 @@ export const it: Dictionary = {
   "settings.unreadBadgesHint": "Mostra il numero di messaggi non letti che app come WhatsApp, Telegram o Discord indicano nel titolo della finestra",
   "settings.sysmenuTools": "Menu Lucent",
   "settings.sysmenuToolsHint": "Scegli quali controlli mostra il menu Lucent sotto le app fissate",
+  "settings.sysmenuOpen": "Apertura",
+  "settings.sysmenuShown": "Controlli mostrati",
   "sysmenu.power": "Alimentazione",
   "sysmenu.lock": "Blocca",
   "sysmenu.sleep": "Sospendi",

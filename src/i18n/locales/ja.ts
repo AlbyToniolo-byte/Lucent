@@ -752,6 +752,8 @@ export const ja: Dictionary = {
   "settings.unreadBadgesHint": "WhatsApp、Telegram、Discord などがウィンドウのタイトルに表示する未読数を表示します",
   "settings.sysmenuTools": "Lucent メニュー",
   "settings.sysmenuToolsHint": "Lucent メニューのピン留めアプリの下に表示するコントロールを選びます",
+  "settings.sysmenuOpen": "開き方",
+  "settings.sysmenuShown": "表示するコントロール",
   "sysmenu.power": "電源",
   "sysmenu.lock": "ロック",
   "sysmenu.sleep": "スリープ",

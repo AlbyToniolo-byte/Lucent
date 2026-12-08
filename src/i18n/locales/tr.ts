@@ -752,6 +752,8 @@ export const tr: Dictionary = {
   "settings.unreadBadgesHint": "WhatsApp, Telegram veya Discord gibi uygulamaların pencere başlığına yazdığı okunmamış mesaj sayısını gösterir",
   "settings.sysmenuTools": "Lucent menüsü",
   "settings.sysmenuToolsHint": "Lucent menüsünün sabitlenmiş uygulamaların altında hangi denetimleri göstereceğini seçin",
+  "settings.sysmenuOpen": "Açılış",
+  "settings.sysmenuShown": "Gösterilen denetimler",
   "sysmenu.power": "Güç",
   "sysmenu.lock": "Kilitle",
   "sysmenu.sleep": "Uyku",

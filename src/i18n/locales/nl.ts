@@ -765,6 +765,8 @@ export const nl: Dictionary = {
   "settings.unreadBadgesHint": "Toont het aantal ongelezen berichten dat apps als WhatsApp, Telegram of Discord in hun venstertitel zetten",
   "settings.sysmenuTools": "Lucent-menu",
   "settings.sysmenuToolsHint": "Kies welke knoppen het Lucent-menu onder de vastgemaakte apps toont",
+  "settings.sysmenuOpen": "Openen",
+  "settings.sysmenuShown": "Getoonde knoppen",
   "sysmenu.power": "Aan/uit",
   "sysmenu.lock": "Vergrendelen",
   "sysmenu.sleep": "Slaapstand",

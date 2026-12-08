@@ -752,6 +752,8 @@ export const ko: Dictionary = {
   "settings.unreadBadgesHint": "WhatsApp, Telegram, Discord 같은 앱이 창 제목에 표시하는 읽지 않은 메시지 수를 보여 줍니다",
   "settings.sysmenuTools": "Lucent 메뉴",
   "settings.sysmenuToolsHint": "Lucent 메뉴의 고정된 앱 아래에 표시할 컨트롤을 선택합니다",
+  "settings.sysmenuOpen": "열기",
+  "settings.sysmenuShown": "표시할 컨트롤",
   "sysmenu.power": "전원",
   "sysmenu.lock": "잠금",
   "sysmenu.sleep": "절전",
