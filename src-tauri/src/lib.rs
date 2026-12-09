@@ -351,6 +351,8 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
             let settings = handle.state::<AppState>().settings.read().clone();
+            // Learn which variables Windows has now, so a later launch can tell one deleted since then.
+            std::thread::spawn(win32::fresh_env::refresh);
 
             // The taskbar mode is applied by the dock page's first `overlay_ready`, never before: a dock that never came up
             // (broken WebView2, GPU) left the PC with neither taskbar nor Start, again after every reboot (autostart).
