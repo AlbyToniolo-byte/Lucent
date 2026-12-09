@@ -9,7 +9,6 @@
 // Drag a pinned icon along the strip to reorder the pins (`reorder_pins`); a click without a drag stays a click.
 // `appsMax` (settings) caps how many icons are shown.
 
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { AppWindow as AppWindowIcon, Clock, FolderOpen, OctagonX, Pin, PinOff, Plus, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,6 +17,7 @@ import { Popover } from "../components/ui";
 import { WindowPreviewCard } from "../components/WindowPreviewCard";
 import { getHub, useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
+import { onFileDrop } from "../lib/fileDrop";
 import { canElevate, errorMessage, ipc, subscribe } from "../lib/ipc";
 import { unreadForApp } from "../lib/unread";
 import { patchSettings, usePreview, useSettings } from "../lib/hooks";
@@ -533,33 +533,32 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   appsRef.current = apps;
   useEffect(() => {
     if (preview) return;
-    const hit = (p: { x: number; y: number }) =>
-      document.elementFromPoint(p.x / devicePixelRatio, p.y / devicePixelRatio)?.closest<HTMLElement>("[data-app-id]")?.dataset.appId ?? null;
-    const onStrip = (p: { x: number; y: number }) => {
+    const hit = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-app-id]")?.dataset.appId ?? null;
+    const onStrip = (x: number, y: number) => {
       const r = groupRef.current?.getBoundingClientRect();
-      const x = p.x / devicePixelRatio;
-      const y = p.y / devicePixelRatio;
       // A little slack: the bar's padding around the icons counts too.
       return !!r && x >= r.left - 24 && x <= r.right + 24 && y >= r.top - 24 && y <= r.bottom + 24;
     };
-    const off = getCurrentWebview().onDragDropEvent(({ payload }) => {
-      if (payload.type === "leave") return setDropId(null);
-      const id = hit(payload.position);
-      if (payload.type !== "drop") return setDropId(id);
+    return onFileDrop((e) => {
+      if (e.type === "leave") return setDropId(null);
+      const id = hit(e.x, e.y);
+      if (e.type === "over") {
+        setDropId(id);
+        return id !== null || onStrip(e.x, e.y);
+      }
       setDropId(null);
       const app = appsRef.current.find((a) => a.id === id);
       // Programs (.exe / .lnk) dropped on the bar but not on an icon: pinned to the dock.
-      const programs = payload.paths.filter((p) => /\.(exe|lnk)$/i.test(p));
-      if (!app && programs.length > 0 && onStrip(payload.position)) {
-        ipc.pinPaths(programs).then(reload, (e) => setError(errorMessage(e)));
+      const programs = e.paths.filter((p) => /\.(exe|lnk)$/i.test(p));
+      if (!app && programs.length > 0 && onStrip(e.x, e.y)) {
+        ipc.pinPaths(programs).then(reload, (err) => setError(errorMessage(err)));
         return;
       }
       const target = app && (app.pinnedPath ?? app.exePath);
-      if (!app || !target || payload.paths.length === 0) return;
+      if (!app || !target || e.paths.length === 0) return;
       setDrops((d) => ({ ...d, [app.id]: (d[app.id] ?? 0) + 1 }));
-      ipc.openFilesWith(target, payload.paths).catch((e) => setError(errorMessage(e)));
+      ipc.openFilesWith(target, e.paths).catch((err) => setError(errorMessage(err)));
     });
-    return () => void off.then((f) => f());
   }, [preview, reload]);
   // A file held over a running app's icon brings its window forward, like the Windows taskbar (#26): the file
   // can then be dropped into the app itself.

@@ -284,6 +284,7 @@ export interface AppEvents {
   "apps:changed": null;
   /** A volume arrived or was removed (USB widget re-lists). */
   "usb:changed": null;
+  "files:dropped": { id: number; paths: string[] };
   /** The laptop panel's brightness changed outside Lucent (Fn keys, Windows' slider), in percent. */
   "brightness:changed": number;
   /** The launcher index changed (app installed / removed); payload = app count. */
