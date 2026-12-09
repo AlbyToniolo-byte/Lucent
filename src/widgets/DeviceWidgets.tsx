@@ -1,5 +1,5 @@
-// Devices on the desk: « Souris Razer » (battery of a wireless Razer mouse, read over HID, see
-// win32/razer.rs) and « Ruban Tapo » (a Tapo L900 LED strip on the local network, see
+// Devices on the desk: « Mouse Battery » (a wireless mouse's battery: Razer, Logitech, standard HID or Bluetooth, see
+// win32/mouse_battery.rs) and « Ruban Tapo » (a Tapo L900 LED strip on the local network, see
 // providers/tapo_strip.rs). Both replace the MouseBattery / TapoStrip tray tools.
 
 import { BatteryCharging, Lightbulb, LightbulbOff, Mouse, Power } from "lucide-react";
@@ -12,7 +12,7 @@ import { errorMessage, ipc, subscribe } from "../lib/ipc";
 import { usePreview } from "../lib/hooks";
 import type { MouseBattery, StripAction, StripState, WidgetProps } from "../types/lucent";
 
-// ---------------------------------------------------------------- Razer mouse battery
+// ---------------------------------------------------------------- Mouse battery
 
 const MOUSE_EVERY_MS = 60_000;
 const SAMPLE_MOUSE: MouseBattery = { name: "Razer DeathAdder V3 Pro", percent: 76, charging: false };
@@ -28,7 +28,7 @@ function batteryColor(b: MouseBattery): string {
 export function MouseBatteryWidget({ span, preview: previewProp }: WidgetProps) {
   const { t } = useI18n();
   const preview = usePreview() || Boolean(previewProp);
-  // undefined = first read pending, null = no Razer mouse answered.
+  // undefined = first read pending, null = no wireless mouse answered.
   const [battery, setBattery] = useState<MouseBattery | null | undefined>(preview ? SAMPLE_MOUSE : undefined);
   const [busy, setBusy] = useState(false);
 
