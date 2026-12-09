@@ -10,6 +10,7 @@ pub mod apps_enum;
 pub mod audio;
 pub mod dpapi;
 pub mod file_drag;
+pub mod fresh_env;
 pub mod genie;
 pub mod genie_funnel;
 pub mod guardian;
