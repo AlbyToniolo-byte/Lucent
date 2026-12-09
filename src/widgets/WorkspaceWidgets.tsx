@@ -2,12 +2,12 @@
 // « Étagère » (a file shelf: drop files from Explorer on the tile, copy them back out to paste anywhere).
 // The shelf only keeps paths in Lucent's database: files are never moved, copied or deleted by it.
 
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { Check, ClipboardCopy, ExternalLink, File, Folder, Inbox, Layers, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Popover, WidgetCard } from "../components/ui";
 import { useI18n } from "../i18n";
 import { usePolled } from "../lib/hooks";
+import { onFileDrop } from "../lib/fileDrop";
 import { errorMessage, ipc } from "../lib/ipc";
 import type { Desktops, ShelfItem, WidgetProps } from "../types/lucent";
 
@@ -141,31 +141,34 @@ export function ShelfWidget({ span, preview }: WidgetProps) {
     if (!preview) void ipc.shelfList().then(setItems).catch(() => undefined);
   }, [preview]);
 
-  // Files dragged from Explorer onto the tile join the shelf (positions are physical px).
+  // Files dragged from Explorer onto the tile join the shelf.
   useEffect(() => {
     if (preview) return;
-    const inside = (p: { x: number; y: number }) => {
+    const inside = (x: number, y: number) => {
       const r = ref.current?.getBoundingClientRect();
-      const x = p.x / devicePixelRatio;
-      const y = p.y / devicePixelRatio;
       return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
     };
-    const off = getCurrentWebview().onDragDropEvent(({ payload }) => {
-      if (payload.type === "leave") return setDropping(false);
-      const over = inside(payload.position);
-      if (payload.type !== "drop") return setDropping(over);
+    return onFileDrop((e) => {
+      if (e.type === "leave") return setDropping(false);
+      const over = inside(e.x, e.y);
+      if (e.type === "over") {
+        setDropping(over);
+        return over;
+      }
       setDropping(false);
-      if (!over || payload.paths.length === 0) return;
+      if (!over || e.paths.length === 0) return;
       ipc
-        .shelfAdd(payload.paths)
+        .shelfAdd(e.paths)
         .then((list) => {
           setItems(list);
-          setNote(null);
+          // shelf_add keeps only files on this PC's drives that still exist: say so instead of dropping them silently.
+          const kept = new Set(list.map((i) => i.path.toLowerCase()));
+          const skipped = e.paths.filter((p) => !kept.has(p.toLowerCase())).length;
+          setNote(skipped ? { text: t("shelf.skipped", { n: skipped }), error: true } : null);
         })
-        .catch((e) => setNote({ text: errorMessage(e), error: true }));
+        .catch((err) => setNote({ text: errorMessage(err), error: true }));
     });
-    return () => void off.then((f) => f());
-  }, [preview]);
+  }, [preview, t]);
 
   const run = (call: Promise<ShelfItem[] | void>, done?: string) =>
     call

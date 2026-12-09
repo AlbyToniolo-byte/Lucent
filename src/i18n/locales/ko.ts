@@ -935,6 +935,7 @@ export const ko: Dictionary = {
   "shelf.emptyShort": "여기에 파일을 놓으세요",
   "shelf.empty": "탐색기에서 타일로 파일을 끌어 놓으면 여기에 보관됩니다.",
   "shelf.drop": "놓아서 추가",
+  "shelf.skipped": "{n}개를 추가하지 못했습니다: 이 PC의 드라이브에 있는 파일만 선반에 둘 수 있습니다",
   "shelf.copyAll": "모두 복사",
   "shelf.clear": "선반 비우기",
   "shelf.open": "{name} 열기",

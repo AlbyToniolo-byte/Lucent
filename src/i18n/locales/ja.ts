@@ -935,6 +935,7 @@ export const ja: Dictionary = {
   "shelf.emptyShort": "ここにファイルをドロップ",
   "shelf.empty": "エクスプローラーからタイルにファイルをドラッグすると、ここに置いておけます。",
   "shelf.drop": "ドロップして追加",
+  "shelf.skipped": "{n} 件を追加できませんでした: シェルフにはこの PC のドライブ上のファイルだけを置けます",
   "shelf.copyAll": "すべてコピー",
   "shelf.clear": "シェルフを空にする",
   "shelf.open": "{name} を開く",

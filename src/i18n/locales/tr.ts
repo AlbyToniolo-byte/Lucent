@@ -935,6 +935,7 @@ export const tr: Dictionary = {
   "shelf.emptyShort": "Dosyaları buraya bırakın",
   "shelf.empty": "Burada tutmak için Gezgin'den dosyaları kutucuğa sürükleyin.",
   "shelf.drop": "Eklemek için bırakın",
+  "shelf.skipped": "{n} eklenmedi: rafa yalnızca bu bilgisayarın disklerindeki dosyalar konabilir",
   "shelf.copyAll": "Tümünü kopyala",
   "shelf.clear": "Rafı boşalt",
   "shelf.open": "{name} öğesini aç",

@@ -365,6 +365,7 @@ pub fn run() {
             if let Some(window) = handle.get_webview_window("dock") {
                 // Shown by `overlay_ready` once the webview painted.
                 window_manager::prepare_overlay(&window);
+                win32::file_drop::install(&window);
             }
             // Fallback: never leave the user without a dock if the frontend fails to report. The taskbar stays as it is then.
             let ready_handle = handle.clone();

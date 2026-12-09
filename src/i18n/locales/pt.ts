@@ -935,6 +935,7 @@ export const pt: Dictionary = {
   "shelf.emptyShort": "Solte arquivos aqui",
   "shelf.empty": "Arraste arquivos do Explorador para o bloco para guardá-los aqui.",
   "shelf.drop": "Solte para adicionar",
+  "shelf.skipped": "{n} não adicionado(s): só ficheiros nos discos deste PC podem ir para a prateleira",
   "shelf.copyAll": "Copiar tudo",
   "shelf.clear": "Esvaziar a prateleira",
   "shelf.open": "Abrir {name}",

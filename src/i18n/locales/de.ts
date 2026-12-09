@@ -935,6 +935,7 @@ export const de: Dictionary = {
   "shelf.emptyShort": "Dateien hier ablegen",
   "shelf.empty": "Zieh Dateien aus dem Explorer auf die Kachel, um sie hier zu behalten.",
   "shelf.drop": "Zum Hinzufügen loslassen",
+  "shelf.skipped": "{n} nicht hinzugefügt: Nur Dateien auf den Laufwerken dieses PCs passen ins Regal",
   "shelf.copyAll": "Alle kopieren",
   "shelf.clear": "Ablage leeren",
   "shelf.open": "{name} öffnen",
