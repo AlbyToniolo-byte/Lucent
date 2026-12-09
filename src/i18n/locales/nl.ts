@@ -948,6 +948,7 @@ export const nl: Dictionary = {
   "shelf.emptyShort": "Zet bestanden hier neer",
   "shelf.empty": "Sleep bestanden uit Verkenner op de tegel om ze hier te bewaren.",
   "shelf.drop": "Loslaten om toe te voegen",
+  "shelf.skipped": "{n} niet toegevoegd: alleen bestanden op de schijven van deze pc kunnen op de plank",
   "shelf.copyAll": "Alles kopiëren",
   "shelf.clear": "Plank leegmaken",
   "shelf.open": "{name} openen",

@@ -935,6 +935,7 @@ export const ar: Dictionary = {
   "shelf.emptyShort": "أفلت الملفات هنا",
   "shelf.empty": "اسحب ملفات من المستكشف إلى البلاطة لإبقائها هنا.",
   "shelf.drop": "أفلت للإضافة",
+  "shelf.skipped": "لم تتم إضافة {n}: الرف يقبل فقط الملفات الموجودة على أقراص هذا الكمبيوتر",
   "shelf.copyAll": "نسخ الكل",
   "shelf.clear": "إفراغ الرف",
   "shelf.open": "فتح {name}",

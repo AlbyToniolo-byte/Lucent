@@ -160,12 +160,15 @@ export function ShelfWidget({ span, preview }: WidgetProps) {
         .shelfAdd(payload.paths)
         .then((list) => {
           setItems(list);
-          setNote(null);
+          // shelf_add keeps only files on this PC's drives that still exist: say so instead of dropping them silently.
+          const kept = new Set(list.map((i) => i.path.toLowerCase()));
+          const skipped = payload.paths.filter((p) => !kept.has(p.toLowerCase())).length;
+          setNote(skipped ? { text: t("shelf.skipped", { n: skipped }), error: true } : null);
         })
         .catch((e) => setNote({ text: errorMessage(e), error: true }));
     });
     return () => void off.then((f) => f());
-  }, [preview]);
+  }, [preview, t]);
 
   const run = (call: Promise<ShelfItem[] | void>, done?: string) =>
     call

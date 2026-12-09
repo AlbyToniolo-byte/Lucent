@@ -935,6 +935,7 @@ export const zh: Dictionary = {
   "shelf.emptyShort": "将文件拖到这里",
   "shelf.empty": "把文件从资源管理器拖到磁贴上，即可暂存在这里。",
   "shelf.drop": "松开以添加",
+  "shelf.skipped": "{n} 个未添加：架子上只能放这台电脑磁盘上的文件",
   "shelf.copyAll": "全部复制",
   "shelf.clear": "清空文件架",
   "shelf.open": "打开 {name}",

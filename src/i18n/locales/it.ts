@@ -935,6 +935,7 @@ export const it: Dictionary = {
   "shelf.emptyShort": "Trascina qui i file",
   "shelf.empty": "Trascina i file da Esplora file sul riquadro per tenerli qui.",
   "shelf.drop": "Rilascia per aggiungere",
+  "shelf.skipped": "File non aggiunti: {n}. Sulla mensola vanno solo i file sui dischi di questo PC",
   "shelf.copyAll": "Copia tutto",
   "shelf.clear": "Svuota lo scaffale",
   "shelf.open": "Apri {name}",
