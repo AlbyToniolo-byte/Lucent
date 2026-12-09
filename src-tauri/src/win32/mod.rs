@@ -29,6 +29,7 @@ pub mod sentinel;
 pub mod system_tools;
 pub mod tasks;
 pub mod taskbar;
+pub mod tray_host;
 pub mod tray_icons;
 pub mod uninstall;
 pub mod usb;

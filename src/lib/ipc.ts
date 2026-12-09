@@ -150,6 +150,7 @@ export const ipc = {
   getBrightness: () => invoke<BrightnessDisplay[]>("get_brightness"),
   setBrightness: (id: string, percent: number) => invoke<BrightnessDisplay>("set_brightness", { id, percent: Math.round(Math.min(100, Math.max(0, percent))) }),
 
+  primaryButtonDown: () => invoke<boolean>("primary_button_down"),
   getTrayIcons: () => invoke<TrayIcon[]>("get_tray_icons"),
   trayIconAction: (id: string, action: TrayAction) => invoke<TrayOutcome>("tray_icon_action", { id, action }),
 
@@ -304,6 +305,12 @@ export interface AppEvents {
   "secrets:changed": null;
   /** A newer release was downloaded; payload = its version. */
   "update:ready": string;
+  /** The floating player's page is up (the dock drops its own picture of it). */
+  "miniplayer:ready": null;
+  /** The pulled-out player was released: go to the stored spot. */
+  "miniplayer:place": null;
+  /** An app changed its tray icon (UniKey's V / E) or took it away; `exe` = lower-case path. */
+  "tray:icon": { exe: string; iconPng: string | null; gone: boolean };
   /** A lone Windows key press (backend `win_key`): the Lucent menu (`winKeyMenu`) toggles, or the Search widget opens. */
   "winkey:press": number;
   "dock:app-hotkey": number;
