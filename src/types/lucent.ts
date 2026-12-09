@@ -158,6 +158,8 @@ export interface Settings {
   unreadBadges?: boolean;
   /** Alt+Space opens Lucent search (off by default: Windows' window menu and PowerToys Run use it). */
   searchHotkey: boolean;
+  /** Tray icons kept on the dock next to the chevron: `exeKey` names ("unikeynt"). */
+  trayPinned: string[];
   /** "float": windows go under the dock; "reserve": maximized windows stop above it (never with auto-hide). */
   windowOverlap: "float" | "reserve";
   /** Distance between the dock and its screen edge, logical px (0..48). */
@@ -544,9 +546,11 @@ export interface TrayIcon {
   isHiddenOverflow: boolean;
   /** lucent's own entry: the dock handles Open / Settings / Quit itself. */
   isSelf: boolean;
+  /** The app's own clicks and right-click menu are reachable. */
+  hasMenu: boolean;
 }
 
-export type TrayAction = "open" | "settings" | "quit";
+export type TrayAction = "open" | "settings" | "quit" | "click" | "doubleClick" | "menu";
 
 export type TrayOutcome = "focused" | "invoked" | "launched" | "shown" | "closed" | "terminated" | "stillOpen";
 

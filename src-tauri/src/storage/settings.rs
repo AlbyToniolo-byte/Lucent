@@ -242,6 +242,8 @@ pub struct Settings {
     pub app_order: Vec<String>,
     /// Apps pinned to the Lucent Start menu only (not the dock), in order.
     pub start_pins: Vec<StartPin>,
+    /// Tray icons kept on the dock next to the chevron (UniKey's V / E): exe names without `.exe`, lower-case.
+    pub tray_pinned: Vec<String>,
     /// How many app icons the dock shows (0 = all).
     pub apps_max: u32,
     /// Percent per wheel notch over a dock app icon (that app's mixer volume): 1, 2 or 5.
@@ -334,6 +336,7 @@ impl Default for Settings {
             apps_scope: "all".into(),
             app_order: Vec::new(),
             start_pins: Vec::new(),
+            tray_pinned: Vec::new(),
             apps_max: 0,
             app_volume_step: 5,
             win_key_search: false,
