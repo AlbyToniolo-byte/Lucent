@@ -16,8 +16,10 @@ pub fn install(window: &WebviewWindow) {
         let handler = WebMessageReceivedEventHandler::create(Box::new(move |_, args| {
             let Some(args) = args else { return Ok(()) };
             let mut message = PWSTR::null();
-            args.WebMessageAsJson(&mut message)?;
-            // Tauri's IPC messages pass through here too: only ours carry `lucentDrop`.
+            // Tauri's IPC messages pass through here too: only ours start with `lucent-drop:`.
+            if args.TryGetWebMessageAsString(&mut message).is_err() {
+                return Ok(());
+            }
             let Some(id) = drop_id(&take_pwstr(message)) else { return Ok(()) };
             let objects = args.cast::<ICoreWebView2WebMessageReceivedEventArgs2>()?.AdditionalObjects()?;
             let mut count = 0u32;
@@ -39,15 +41,15 @@ pub fn install(window: &WebviewWindow) {
 }
 
 fn drop_id(message: &str) -> Option<u64> {
-    serde_json::from_str::<serde_json::Value>(message).ok()?.get("lucentDrop")?.as_u64()
+    message.strip_prefix("lucent-drop:")?.parse().ok()
 }
 
 #[cfg(test)]
 mod tests {
     #[test]
     fn only_drop_messages() {
-        assert_eq!(super::drop_id(r#"{"lucentDrop":3}"#), Some(3));
-        assert_eq!(super::drop_id(r#""{\"cmd\":\"x\"}""#), None);
+        assert_eq!(super::drop_id("lucent-drop:3"), Some(3));
+        assert_eq!(super::drop_id(r#"{"cmd":"x"}"#), None);
         assert_eq!(super::drop_id("not json"), None);
     }
 }
