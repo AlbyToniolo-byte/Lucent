@@ -14,7 +14,7 @@
 // 1x1: only the magnifying glass; a click (or the Windows key, `winKeySearch`) opens the flyout with the input.
 // With `winKeySearch` on, the main dock's widget asks the backend for the lone-Win hook while it is mounted.
 
-import { AppWindow, BellRing, Calculator, Cog, SquareTerminal, Timer, ClipboardPaste, File, Folder, Globe, Layers, Lock, MoonStar, OctagonX, Pin, PinOff, Power, RotateCcw, Search, ShieldCheck, type LucideIcon } from "lucide-react";
+import { AppWindow, BellRing, Calculator, Cog, SquareTerminal, Timer, Trash2, ClipboardPaste, File, Folder, Globe, Layers, Lock, MoonStar, OctagonX, Pin, PinOff, Power, RotateCcw, Search, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { AppIcon } from "../components/AppIcon";
@@ -523,10 +523,10 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
             if (item.kind === "setting") {
               return (
                 <button key={itemKey(item)} data-testid="search-setting" {...common}>
-                  <Cog size={18} className="mx-[3px] shrink-0" style={{ color: "var(--lb-accent)" }} />
+                  {item.uri === "recycle-bin" ? <Trash2 size={18} className="mx-[3px] shrink-0" style={{ color: "var(--lb-accent)" }} /> : <Cog size={18} className="mx-[3px] shrink-0" style={{ color: "var(--lb-accent)" }} />}
                   <span className="min-w-0 flex-1 truncate font-medium">{t(item.label)}</span>
                   <span className="shrink-0 lb-faint" style={{ fontSize: "var(--lb-small)" }}>
-                    {item.uri.startsWith("winx:") ? t("search.app") : t("search.winSettings")}
+                    {item.uri.startsWith("winx:") ? t("search.app") : item.uri.startsWith("ms-settings:") ? t("search.winSettings") : t("winx.explorer")}
                   </span>
                 </button>
               );
