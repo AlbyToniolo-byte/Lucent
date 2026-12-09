@@ -156,17 +156,25 @@ export function ShelfWidget({ span, preview }: WidgetProps) {
         return over;
       }
       setDropping(false);
-      if (!over || e.paths.length === 0) return;
+      if (!over) return;
+      // Files with no path, or not on this PC's drives / gone (shelf_add skips those): said, never dropped silently.
+      // The note lives in the flyout: opened so it is seen.
+      const report = (added: number) => {
+        setNote(e.count > added ? { text: t("shelf.skipped", { n: e.count - added }), error: true } : null);
+        if (e.count > added) setOpen(true);
+      };
+      if (e.paths.length === 0) return report(0);
       ipc
         .shelfAdd(e.paths)
         .then((list) => {
           setItems(list);
-          // shelf_add keeps only files on this PC's drives that still exist: say so instead of dropping them silently.
           const kept = new Set(list.map((i) => i.path.toLowerCase()));
-          const skipped = e.paths.filter((p) => !kept.has(p.toLowerCase())).length;
-          setNote(skipped ? { text: t("shelf.skipped", { n: skipped }), error: true } : null);
+          report(e.paths.filter((p) => kept.has(p.toLowerCase())).length);
         })
-        .catch((err) => setNote({ text: errorMessage(err), error: true }));
+        .catch((err) => {
+          setNote({ text: errorMessage(err), error: true });
+          setOpen(true);
+        });
     });
   }, [preview, t]);
 

@@ -5,11 +5,16 @@
 import { subscribe } from "./ipc";
 
 /** Positions are CSS px in the dock page. `over` answers whether the point is a drop target (copy cursor). */
-export type FileDropEvent = { type: "over"; x: number; y: number } | { type: "leave" } | { type: "drop"; x: number; y: number; paths: string[] };
+/** `count`: files dropped; `paths` can be shorter when some had none (or none came back within `ANSWER_MS`). */
+export type FileDropEvent =
+  | { type: "over"; x: number; y: number }
+  | { type: "leave" }
+  | { type: "drop"; x: number; y: number; count: number; paths: string[] };
 type Listener = (e: FileDropEvent) => boolean | void;
 
 const listeners = new Set<Listener>();
-const pending = new Map<number, { x: number; y: number }>();
+const pending = new Map<number, { x: number; y: number; count: number }>();
+const ANSWER_MS = 3000;
 let nextId = 1;
 let started = false;
 
@@ -17,6 +22,12 @@ const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types]
 // Text dragged into a field keeps working; anything else dropped on the dock must not navigate the page to it.
 const editable = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest("input, textarea, [contenteditable='true']");
 const emit = (e: FileDropEvent) => [...listeners].map((l) => l(e)).some(Boolean);
+
+function answer(id: number, paths: string[]): void {
+  const at = pending.get(id);
+  pending.delete(id);
+  if (at) emit({ type: "drop", ...at, paths });
+}
 
 function start(): void {
   if (started) return;
@@ -34,18 +45,16 @@ function start(): void {
     if (editable(e.target) && !hasFiles(e)) return;
     e.preventDefault();
     const files = e.dataTransfer?.files;
-    const post = (window as { chrome?: { webview?: { postMessageWithAdditionalObjects?: (m: unknown, o: FileList) => void } } }).chrome?.webview
-      ?.postMessageWithAdditionalObjects;
-    if (!files?.length || !post) return void emit({ type: "leave" });
+    // Called on the webview object: a detached postMessageWithAdditionalObjects throws « Illegal invocation ».
+    const webview = (window as { chrome?: { webview?: { postMessageWithAdditionalObjects?: (m: string, o: FileList) => void } } }).chrome?.webview;
+    if (!files?.length || !webview?.postMessageWithAdditionalObjects) return void emit({ type: "leave" });
     const id = nextId++;
-    pending.set(id, { x: e.clientX, y: e.clientY });
-    post({ lucentDrop: id }, files);
+    pending.set(id, { x: e.clientX, y: e.clientY, count: files.length });
+    // A string: Tauri's own message handler sees it too and only logs it, while an object made that handler fail.
+    webview.postMessageWithAdditionalObjects(`lucent-drop:${id}`, files);
+    window.setTimeout(() => answer(id, []), ANSWER_MS);
   });
-  subscribe("files:dropped", ({ id, paths }) => {
-    const at = pending.get(id);
-    pending.delete(id);
-    if (at) emit({ type: "drop", ...at, paths });
-  });
+  subscribe("files:dropped", ({ id, paths }) => answer(id, paths));
 }
 
 export function onFileDrop(listener: Listener): () => void {
