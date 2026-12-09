@@ -19,6 +19,7 @@ pub mod liner;
 pub mod media_smtc;
 pub mod memory;
 pub mod microphone;
+pub mod mouse_battery;
 pub mod os;
 pub mod power;
 pub mod razer;

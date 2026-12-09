@@ -14,12 +14,9 @@ use std::time::Duration;
 
 use parking_lot::Mutex;
 use serde::Serialize;
-use windows::Win32::Devices::DeviceAndDriverInstallation::{
-    DIGCF_DEVICEINTERFACE, DIGCF_PRESENT, HDEVINFO, SP_DEVICE_INTERFACE_DATA, SP_DEVICE_INTERFACE_DETAIL_DATA_W, SetupDiDestroyDeviceInfoList,
-    SetupDiEnumDeviceInterfaces, SetupDiGetClassDevsW, SetupDiGetDeviceInterfaceDetailW,
-};
+use windows::Win32::Devices::DeviceAndDriverInstallation::{HDEVINFO, SetupDiDestroyDeviceInfoList};
 use windows::Win32::Devices::HumanInterfaceDevice::{
-    HIDD_ATTRIBUTES, HIDP_CAPS, HidD_FreePreparsedData, HidD_GetAttributes, HidD_GetFeature, HidD_GetHidGuid, HidD_GetPreparsedData,
+    HIDD_ATTRIBUTES, HIDP_CAPS, HidD_FreePreparsedData, HidD_GetAttributes, HidD_GetFeature, HidD_GetPreparsedData,
     HidD_GetProductString, HidD_SetFeature, HidP_GetCaps, PHIDP_PREPARSED_DATA,
 };
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
@@ -64,7 +61,7 @@ fn percent(raw: u8) -> u8 {
     (f32::from(raw) / 255.0 * 100.0).round() as u8
 }
 
-struct Handle(HANDLE);
+pub struct Handle(pub HANDLE);
 impl Drop for Handle {
     fn drop(&mut self) {
         unsafe {
@@ -73,7 +70,7 @@ impl Drop for Handle {
     }
 }
 
-struct DevInfo(HDEVINFO);
+pub struct DevInfo(pub HDEVINFO);
 impl Drop for DevInfo {
     fn drop(&mut self) {
         unsafe {
@@ -110,49 +107,24 @@ fn query(dev: &Handle, tid: u8, cmd: (u8, u8)) -> Option<[u8; REPORT_LEN]> {
 
 /// Device paths of the Razer HID collections on usage page 0x01 with 91-byte feature reports.
 fn razer_paths() -> Vec<Vec<u16>> {
-    let mut paths = Vec::new();
-    unsafe {
-        let guid = HidD_GetHidGuid();
-        let Ok(set) = SetupDiGetClassDevsW(Some(&guid), PCWSTR::null(), None, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE) else { return paths };
-        let set = DevInfo(set);
-        for index in 0..512u32 {
-            let mut iface = SP_DEVICE_INTERFACE_DATA { cbSize: size_of::<SP_DEVICE_INTERFACE_DATA>() as u32, ..Default::default() };
-            if SetupDiEnumDeviceInterfaces(set.0, None, &guid, index, &mut iface).is_err() {
-                break;
-            }
-            let mut required = 0u32;
-            let _ = SetupDiGetDeviceInterfaceDetailW(set.0, &iface, None, 0, Some(&mut required), None);
-            if required == 0 {
-                continue;
-            }
-            let mut storage = vec![0u32; (required as usize).div_ceil(4)];
-            let detail = storage.as_mut_ptr() as *mut SP_DEVICE_INTERFACE_DETAIL_DATA_W;
-            (*detail).cbSize = size_of::<SP_DEVICE_INTERFACE_DETAIL_DATA_W>() as u32;
-            if SetupDiGetDeviceInterfaceDetailW(set.0, &iface, Some(detail), required, None, None).is_err() {
-                continue;
-            }
-            let start = std::ptr::addr_of!((*detail).DevicePath) as *const u16;
-            let len = (0..).take_while(|&i| *start.add(i) != 0).count();
-            let mut path = std::slice::from_raw_parts(start, len).to_vec();
-            path.push(0);
-            let Some(dev) = open(&path) else { continue };
+    super::mouse_battery::hid_interfaces()
+        .into_iter()
+        .filter_map(|iface| {
+            let dev = open(&iface.path)?;
             let mut attrs = HIDD_ATTRIBUTES { Size: size_of::<HIDD_ATTRIBUTES>() as u32, ..Default::default() };
-            if !HidD_GetAttributes(dev.0, &mut attrs) || attrs.VendorID != RAZER_VID {
-                continue;
+            if !unsafe { HidD_GetAttributes(dev.0, &mut attrs) } || attrs.VendorID != RAZER_VID {
+                return None;
             }
             let mut pre = PHIDP_PREPARSED_DATA::default();
-            if !HidD_GetPreparsedData(dev.0, &mut pre) {
-                continue;
+            if !unsafe { HidD_GetPreparsedData(dev.0, &mut pre) } {
+                return None;
             }
             let mut caps = HIDP_CAPS::default();
-            let ok = HidP_GetCaps(pre, &mut caps).is_ok();
-            let _ = HidD_FreePreparsedData(pre);
-            if ok && caps.UsagePage == 0x01 && usize::from(caps.FeatureReportByteLength) >= REPORT_LEN + 1 {
-                paths.push(path);
-            }
-        }
-    }
-    paths
+            let ok = unsafe { HidP_GetCaps(pre, &mut caps) }.is_ok();
+            let _ = unsafe { HidD_FreePreparsedData(pre) };
+            (ok && caps.UsagePage == 0x01 && usize::from(caps.FeatureReportByteLength) >= REPORT_LEN + 1).then_some(iface.path)
+        })
+        .collect()
 }
 
 fn product_name(dev: &Handle) -> String {

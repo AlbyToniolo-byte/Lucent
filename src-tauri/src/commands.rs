@@ -1274,13 +1274,13 @@ pub fn media_frame_delete(name: String) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Razer mouse battery and Tapo LED strip
+// Mouse battery and Tapo LED strip
 // ---------------------------------------------------------------------------------------------
 
-/// `None` when no Razer mouse answers (dongle unplugged, mouse asleep).
+/// `None` when no wireless mouse answers (receiver unplugged, mouse asleep).
 #[tauri::command]
 pub async fn mouse_battery() -> Result<Option<crate::win32::razer::MouseBattery>, String> {
-    blocking(|| Ok(crate::win32::razer::read())).await
+    blocking(|| Ok(crate::win32::mouse_battery::read())).await
 }
 
 /// Applies `action` (none = just read) to the Tapo strip and returns its state.
