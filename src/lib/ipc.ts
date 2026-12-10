@@ -83,6 +83,8 @@ export const ipc = {
   overlayReady: () => invoke<void>("overlay_ready"),
   /** Show a Lucent toast; the backend creates the toast window on demand. */
   pushToast: (spec: ToastSpec) => invoke<void>("push_toast", { spec }),
+  /** Windows' alarm sound (the quick timer ran out). */
+  playAlarm: () => invoke<void>("play_alarm"),
   toastTakePending: () => invoke<ToastSpec[]>("toast_take_pending"),
   toastIdle: () => invoke<void>("toast_idle"),
   /** This window shows live telemetry (a hardware tile, Quick Toggles, the Windows menu) or no longer does. */

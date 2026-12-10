@@ -1,8 +1,8 @@
 //! Taskbar-style window previews for the dock's app icons: every open top-level window of an app,
 //! rendered with `PrintWindow(PW_RENDERFULLCONTENT)` (GPU / DirectComposition content included),
 //! cropped to the DWM frame and scaled down to a small PNG. Minimized windows have nothing to
-//! render, so they come back without a thumbnail (the card shows the app icon instead); hung
-//! windows are skipped rather than blocking on WM_PRINT.
+//! render: they show the picture the genie took as they went down, else their last preview, else the
+//! app icon; hung windows are skipped rather than blocking on WM_PRINT.
 //! Focus / close only ever act on a window the dock currently lists as an app window.
 
 use base64::Engine;
@@ -19,7 +19,29 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowRect, IsHungAppWindow, IsIconic, PostMessageW, SC_CLOSE, SW_RESTORE, ShowWindow, WM_SYSCOMMAND,
 };
 
+use once_cell::sync::Lazy;
+use parking_lot::Mutex;
+
 use super::apps_enum;
+
+/// Last thumbnail of each recently previewed window (hwnd, PNG data URL), shown again once it is minimized.
+static LAST: Lazy<Mutex<Vec<(i64, String)>>> = Lazy::new(|| Mutex::new(Vec::new()));
+const LAST_MAX: usize = 32;
+
+fn keep(hwnd: i64, thumbnail: &str) {
+    let mut last = LAST.lock();
+    last.retain(|(h, _)| *h != hwnd);
+    last.push((hwnd, thumbnail.to_string()));
+    if last.len() > LAST_MAX {
+        last.remove(0);
+    }
+}
+
+/// A minimized window's picture: the genie's snapshot from when it went down, else its last preview.
+fn minimized(hwnd: i64) -> Option<String> {
+    let kept = super::genie_funnel::kept_rgba(hwnd_of(hwnd), MAX_W as usize).and_then(|(w, h, rgba)| encode(w as u32, h as u32, rgba));
+    kept.or_else(|| LAST.lock().iter().find(|(h, _)| *h == hwnd).map(|(_, t)| t.clone()))
+}
 
 /// `PW_RENDERFULLCONTENT`: include DirectComposition / GPU content (browsers, UWP).
 const PW_RENDERFULLCONTENT: PRINT_WINDOW_FLAGS = PRINT_WINDOW_FLAGS(2);
@@ -129,13 +151,18 @@ fn capture(hwnd: HWND) -> Option<String> {
         if is_blank(&rgba) {
             return None;
         }
-        let full = image::RgbaImage::from_raw(cw as u32, ch as u32, rgba)?;
-        let (tw, th) = fit(cw as u32, ch as u32, MAX_W, MAX_H);
-        let small = image::imageops::resize(&full, tw, th, image::imageops::FilterType::Triangle);
-        let mut png = Vec::new();
-        small.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).ok()?;
-        Some(format!("data:image/png;base64,{}", STANDARD.encode(png)))
+        encode(cw as u32, ch as u32, rgba)
     }
+}
+
+/// Opaque RGBA -> PNG data URL scaled to fit the thumbnail box.
+fn encode(w: u32, h: u32, rgba: Vec<u8>) -> Option<String> {
+    let full = image::RgbaImage::from_raw(w, h, rgba)?;
+    let (tw, th) = fit(w, h, MAX_W, MAX_H);
+    let small = image::imageops::resize(&full, tw, th, image::imageops::FilterType::Triangle);
+    let mut png = Vec::new();
+    small.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).ok()?;
+    Some(format!("data:image/png;base64,{}", STANDARD.encode(png)))
 }
 
 /// Every open window of the dock entry `app_id`, with a fresh thumbnail each.
@@ -144,7 +171,14 @@ pub fn previews(app_id: &str) -> Vec<WindowPreview> {
     app.windows
         .into_iter()
         .map(|w| WindowPreview {
-            thumbnail: capture(hwnd_of(w.hwnd)),
+            thumbnail: match capture(hwnd_of(w.hwnd)) {
+                Some(t) => {
+                    keep(w.hwnd, &t);
+                    Some(t)
+                }
+                None if w.is_minimized => minimized(w.hwnd),
+                None => None,
+            },
             hwnd: w.hwnd,
             title: w.title,
             is_minimized: w.is_minimized,

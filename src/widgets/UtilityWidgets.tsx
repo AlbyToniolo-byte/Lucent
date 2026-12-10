@@ -449,6 +449,7 @@ export function ClockWidget({ span, instance, preview }: WidgetProps) {
   useEffect(() => {
     if (timer?.kind !== "countdown" || nowMs < timer.endsAt || preview) return;
     setTimer(null);
+    void ipc.playAlarm().catch(() => undefined);
     void ipc.pushToast({
       id: `clock-timer-${Date.now()}`,
       kind: "system",
