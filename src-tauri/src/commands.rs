@@ -424,6 +424,7 @@ pub async fn launch_app(path: String, new_window: Option<bool>) -> Result<(), St
 #[tauri::command]
 pub async fn open_files_with(path: String, files: Vec<String>) -> Result<(), String> {
     blocking(move || {
+        let path = apps_enum::current_exe(&path);
         check_target(&path)?;
         if path.to_ascii_lowercase().ends_with(".url") {
             return Err("internet shortcuts cannot open files".into());
@@ -444,6 +445,7 @@ pub async fn open_files_with(path: String, files: Vec<String>) -> Result<(), Str
 #[tauri::command]
 pub async fn launch_new_window(path: String) -> Result<(), String> {
     blocking(move || {
+        let path = apps_enum::current_exe(&path);
         check_target(&path)?;
         if path.to_ascii_lowercase().ends_with(".url") {
             return apps_enum::launch(&path, false);
@@ -454,8 +456,10 @@ pub async fn launch_new_window(path: String) -> Result<(), String> {
 }
 
 fn launch_checked(path: &str, new_window: bool) -> Result<(), String> {
-    check_target(path)?;
-    apps_enum::launch(path, new_window)
+    // A pinned exe that an update moved (a new `app-x.y.z` or WindowsApps folder) is checked at its current path.
+    let path = apps_enum::current_exe(path);
+    check_target(&path)?;
+    apps_enum::launch(&path, new_window)
 }
 
 fn check_target(path: &str) -> Result<(), String> {
@@ -1446,6 +1450,7 @@ pub async fn end_app_task(hwnds: Vec<i64>) -> Result<(), String> {
 #[tauri::command]
 pub async fn launch_app_admin(path: String) -> Result<(), String> {
     blocking(move || {
+        let path = apps_enum::current_exe(&path);
         check_target(&path)?;
         if path.to_ascii_lowercase().ends_with(".url") {
             return Err("internet shortcuts cannot run as administrator".into());

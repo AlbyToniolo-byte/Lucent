@@ -646,7 +646,7 @@ pub fn same_app(a: &str, b: &str) -> bool {
 }
 
 /// A pinned `app-1.0.8\Discord.exe` that an update removed -> the newest version's. Any other path comes back as is.
-fn current_exe(path: &str) -> String {
+pub fn current_exe(path: &str) -> String {
     let p = Path::new(path);
     if !path.to_ascii_lowercase().ends_with(".exe") || p.exists() {
         return path.to_string();
