@@ -609,6 +609,30 @@ fn package_dir(family: &str) -> Option<PathBuf> {
     }
 }
 
+/// AUMID (`Claude_pzs8sxrjxfjjc!Claude`) of a Store / MSIX package's exe: started by path it gets no package identity
+/// and an app such as Claude's desktop app quits at once ("nothing happens" until it is opened another way).
+fn packaged_aumid(exe: &str) -> Option<String> {
+    let (family, rest) = package_parts(exe)?;
+    let dir = package_dir(&family)?;
+    let folder = dir.file_name()?.to_string_lossy().into_owned();
+    let parts: Vec<&str> = folder.split('_').collect();
+    let family = if parts.len() == 5 { format!("{}_{}", parts[0], parts[4]) } else { family };
+    let manifest = std::fs::read_to_string(dir.join("AppxManifest.xml")).ok()?;
+    Some(format!("{family}!{}", manifest_app_id(&manifest, &rest)?))
+}
+
+/// The `Id` of the manifest's `<Application>` whose `Executable` is `rest` (lower-case, `\`), or of its only one.
+fn manifest_app_id(xml: &str, rest: &str) -> Option<String> {
+    let attr = |tag: &str, name: &str| {
+        let at = tag.find(&format!(" {name}=\""))? + name.len() + 3;
+        Some(tag[at..].split('"').next()?.to_string())
+    };
+    let apps: Vec<String> = xml.split("<Application ").skip(1).filter_map(|t| Some(format!(" {}", t.split('>').next()?))).collect();
+    let id = apps.iter().find(|t| attr(t, "Executable").is_some_and(|e| e.to_ascii_lowercase().replace('/', "\\") == rest));
+    let only = (apps.len() == 1).then(|| &apps[0]);
+    attr(id.or(only)?, "Id")
+}
+
 /// The same app installed in versioned folders, whatever the version (or its `Update.exe` starter).
 pub fn same_install(a: &str, b: &str) -> bool {
     let name = |p: &str| Path::new(p).file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
@@ -1186,6 +1210,11 @@ pub fn launch_new_window(target: &str) -> Result<(), String> {
             }
             return shell_open(&target, None);
         }
+        if let Some(aumid) = packaged_aumid(&target) {
+            if activate_packaged(&aumid).is_ok() {
+                return Ok(());
+            }
+        }
         shell_open(&target, new_window_flag(&target))
     })
 }
@@ -1450,6 +1479,11 @@ fn launch_on_sta(target: &str, new_window: bool) -> Result<(), String> {
         }
         return shell_open("explorer.exe", Some(target));
     }
+    if let Some(aumid) = target.to_ascii_lowercase().ends_with(".exe").then(|| packaged_aumid(target)).flatten() {
+        if (!new_window && surface_existing(target)) || activate_packaged(&aumid).is_ok() {
+            return Ok(());
+        }
+    }
     let exe = if is_shortcut(target) {
         resolve_shortcut(Path::new(target))
     } else if target.to_ascii_lowercase().ends_with(".exe") {
@@ -1683,6 +1717,11 @@ mod aumid_tests {
             Some(("claude_pzs8sxrjxfjjc".into(), r"app\claude.exe".into()))
         );
         assert_eq!(super::package_parts(r"C:\Program Files\WindowsApps\NotAPackage\x.exe"), None);
+        let xml = r#"<Applications><Application Id="Claude" Executable="app\claude.exe" EntryPoint="Windows.FullTrustApplication"><uap:VisualElements/></Application><Application Id="Helper" Executable="app/helper.exe"></Application></Applications>"#;
+        assert_eq!(super::manifest_app_id(xml, r"app\claude.exe").as_deref(), Some("Claude"));
+        assert_eq!(super::manifest_app_id(xml, r"app\helper.exe").as_deref(), Some("Helper"));
+        assert_eq!(super::manifest_app_id(xml, r"app\other.exe"), None);
+        assert_eq!(super::manifest_app_id(r#"<Application Id="Only" Executable="x.exe">"#, r"app\other.exe").as_deref(), Some("Only"));
 
         let root = std::env::temp_dir().join(format!("lucent-versions-{}", std::process::id()));
         let exe = |v: &str| root.join(format!("app-{v}")).join("Thing.exe");
