@@ -51,6 +51,15 @@ export function WindowPreviewCard(props: {
   const ref = useRef<HTMLDivElement | null>(null);
   const [items, setItems] = useState<WindowPreview[]>(() => cache.get(app.id) ?? app.windows.map((w) => ({ ...w, thumbnail: null })));
   const [left, setLeft] = useState<number | null>(null);
+  // Play / pause flips on click; the app's own state replaces it as soon as it arrives (or after 2 s if it never does).
+  const [flipped, setFlipped] = useState<boolean | null>(null);
+  const isPlaying = flipped ?? media?.status === "Playing";
+  useEffect(() => setFlipped(null), [media?.status]);
+  useEffect(() => {
+    if (flipped === null) return;
+    const timer = window.setTimeout(() => setFlipped(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [flipped]);
   useHitRegion(ref, true, true);
 
   // Fresh thumbnails now and while the card stays open.
@@ -219,7 +228,7 @@ export function WindowPreviewCard(props: {
               <span data-testid="window-preview-media" className="mt-1.5 flex items-center justify-center gap-1">
                 {([
                   ["previous", SkipBack, t("common.previous"), media.canPrevious],
-                  ["toggle", media.status === "Playing" ? Pause : Play, t(media.status === "Playing" ? "common.pause" : "common.play"), true],
+                  ["toggle", isPlaying ? Pause : Play, t(isPlaying ? "common.pause" : "common.play"), true],
                   ["next", SkipForward, t("common.next"), media.canNext],
                 ] as const).map(([action, Icon, label, enabled]) => (
                   <button
@@ -231,7 +240,8 @@ export function WindowPreviewCard(props: {
                     disabled={!enabled}
                     onClick={(e) => {
                       e.stopPropagation();
-                      void ipc.mediaCommand(action).catch(() => undefined);
+                      if (action === "toggle") setFlipped(!isPlaying);
+                      void ipc.mediaCommand(action).catch(() => setFlipped(null));
                     }}
                   >
                     <Icon size={13} strokeWidth={2.2} fill={action === "toggle" ? "currentColor" : "none"} />
