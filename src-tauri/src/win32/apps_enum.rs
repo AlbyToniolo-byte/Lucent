@@ -555,6 +555,11 @@ mod order_tests {
 /// Install folder (lower-case) of an app that lives in one folder per version, like Discord and Slack:
 /// `<root>\Update.exe` (what their shortcuts start) or `<root>\app-1.0.9\Discord.exe` (what runs, moves every update).
 fn versioned_root(exe: &str) -> Option<String> {
+    if let Some((family, rest)) = package_parts(exe) {
+        // The folder of the exe inside the package, whatever the package's version.
+        let dir = Path::new(&rest).parent().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
+        return Some(format!("package:{family}\\{dir}"));
+    }
     let path = Path::new(exe);
     let dir = path.parent()?;
     let root = if path.file_name()?.eq_ignore_ascii_case("Update.exe") {
@@ -564,6 +569,44 @@ fn versioned_root(exe: &str) -> Option<String> {
         folder.strip_prefix("app-")?.starts_with(|c: char| c.is_ascii_digit()).then(|| dir.parent()).flatten()?
     };
     Some(root.to_string_lossy().to_ascii_lowercase())
+}
+
+/// A Store / MSIX package's exe (`…\\WindowsApps\\Claude_1.2.3.0_x64__pzs8sxrjxfjjc\\app\\claude.exe`): its package family
+/// (`claude_pzs8sxrjxfjjc`, lower-case) and its path inside the package (`app\\claude.exe`). An update installs the
+/// package under a new folder, so the pinned path stops existing (Claude's desktop app).
+fn package_parts(exe: &str) -> Option<(String, String)> {
+    let lower = exe.to_ascii_lowercase().replace('/', "\\");
+    let at = lower.find("\\windowsapps\\")? + "\\windowsapps\\".len();
+    let (folder, rest) = lower[at..].split_once('\\')?;
+    // Package full name: Name_Version_Architecture_ResourceId_PublisherId (no `_` inside a name).
+    let parts: Vec<&str> = folder.split('_').collect();
+    (parts.len() == 5 && !parts[0].is_empty() && !parts[4].is_empty() && !rest.is_empty()).then(|| (format!("{}_{}", parts[0], parts[4]), rest.to_string()))
+}
+
+/// The installed folder of a package family's current version, `None` when it is not installed.
+fn package_dir(family: &str) -> Option<PathBuf> {
+    use windows::Win32::Storage::Packaging::Appx::{GetPackagePathByFullName, GetPackagesByPackageFamily};
+    use windows::core::{HSTRING, PWSTR};
+    let family = HSTRING::from(family);
+    let (mut count, mut len) = (0u32, 0u32);
+    unsafe {
+        let _ = GetPackagesByPackageFamily(&family, &mut count, None, &mut len, None);
+        if count == 0 || len == 0 {
+            return None;
+        }
+        let mut names = vec![PWSTR::null(); count as usize];
+        let mut buf = vec![0u16; len as usize];
+        if GetPackagesByPackageFamily(&family, &mut count, Some(names.as_mut_ptr()), &mut len, Some(PWSTR(buf.as_mut_ptr()))).is_err() {
+            return None;
+        }
+        names.iter().take(count as usize).find_map(|name| {
+            let mut plen = 0u32;
+            let _ = GetPackagePathByFullName(PCWSTR(name.0), &mut plen, None);
+            let mut path = vec![0u16; plen.max(1) as usize];
+            GetPackagePathByFullName(PCWSTR(name.0), &mut plen, Some(PWSTR(path.as_mut_ptr()))).ok().ok()?;
+            Some(PathBuf::from(super::from_wide(&path)))
+        })
+    }
 }
 
 /// The same app installed in versioned folders, whatever the version (or its `Update.exe` starter).
@@ -583,6 +626,9 @@ fn current_exe(path: &str) -> String {
     let p = Path::new(path);
     if !path.to_ascii_lowercase().ends_with(".exe") || p.exists() {
         return path.to_string();
+    }
+    if let Some((family, rest)) = package_parts(path) {
+        return package_dir(&family).map(|d| d.join(rest)).filter(|exe| exe.is_file()).map_or_else(|| path.to_string(), |exe| exe.to_string_lossy().into_owned());
     }
     let newest = || {
         versioned_root(path)?;
@@ -1627,6 +1673,16 @@ mod aumid_tests {
         assert!(!same_app(r"C:\Users\me\AppData\Local\Discord\app-1.0.9211\Helper.exe", running));
         assert!(!same_app(r"C:\Games\app-data\Discord.exe", running));
         assert!(!same_app(r"C:\A\tool.exe", r"C:\B\tool.exe"));
+        // Store / MSIX packages (Claude): a new version is a new folder under WindowsApps.
+        let claude = r"C:\Program Files\WindowsApps\Claude_1.0.1307.0_x64__pzs8sxrjxfjjc\app\claude.exe";
+        assert!(same_app(r"C:\Program Files\WindowsApps\Claude_1.0.1217.0_x64__pzs8sxrjxfjjc\app\claude.exe", claude));
+        assert!(!same_app(r"C:\Program Files\WindowsApps\Claude_1.0.1217.0_x64__otherpublisher\app\claude.exe", claude));
+        assert!(!same_app(r"C:\Program Files\WindowsApps\Claude_1.0.1217.0_x64__pzs8sxrjxfjjc\app\helper.exe", claude));
+        assert_eq!(
+            super::package_parts(claude),
+            Some(("claude_pzs8sxrjxfjjc".into(), r"app\claude.exe".into()))
+        );
+        assert_eq!(super::package_parts(r"C:\Program Files\WindowsApps\NotAPackage\x.exe"), None);
 
         let root = std::env::temp_dir().join(format!("lucent-versions-{}", std::process::id()));
         let exe = |v: &str| root.join(format!("app-{v}")).join("Thing.exe");
