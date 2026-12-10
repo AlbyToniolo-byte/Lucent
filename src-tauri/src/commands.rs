@@ -189,6 +189,20 @@ pub async fn close_window(app: AppHandle, label: String) -> Result<(), String> {
     window_manager::close_modal(&app, &label)
 }
 
+/// The quick timer ran out: Windows' alarm sound from the user's sound scheme (silent under « No sounds »), a beep if
+/// the scheme has none.
+#[tauri::command]
+pub fn play_alarm() {
+    use windows::Win32::Media::Audio::{PlaySoundW, SND_ALIAS, SND_ASYNC, SND_NODEFAULT};
+    use windows::Win32::System::Diagnostics::Debug::MessageBeep;
+    use windows::Win32::UI::WindowsAndMessaging::MB_ICONASTERISK;
+    unsafe {
+        if !PlaySoundW(windows::core::w!("Notification.Looping.Alarm"), None, SND_ALIAS | SND_ASYNC | SND_NODEFAULT).as_bool() {
+            let _ = MessageBeep(MB_ICONASTERISK);
+        }
+    }
+}
+
 /// Show a Lucent toast; the toast window is created on demand (see `window_manager::push_toast`).
 /// Async on purpose: a sync command runs on the main thread, and building the window there (inside
 /// the IPC handler) deadlocks WebView2.

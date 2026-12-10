@@ -118,6 +118,18 @@ pub fn remember(hwnd: HWND, snap: Arc<Snap>) {
     }
 }
 
+/// RGBA of the picture kept for `hwnd` (its smallest level at least `min_w` wide): a minimized window's preview.
+pub fn kept_rgba(hwnd: HWND, min_w: usize) -> Option<(usize, usize, Vec<u8>)> {
+    let cache = SNAPS.lock();
+    let (_, snap) = cache.iter().find(|(h, _)| *h == hwnd.0 as isize)?;
+    let level = snap.levels.iter().rev().find(|l| l.w >= min_w).unwrap_or(&snap.levels[0]);
+    let rgba = level.px.iter().flat_map(|p| {
+        let [b, g, r, _] = p.to_le_bytes();
+        [r, g, b, 255]
+    });
+    Some((level.w, level.h, rgba.collect()))
+}
+
 /// The picture taken when `hwnd` was minimized, if its size is still close to `win` (else the window
 /// was resized meanwhile and the picture would be wrong).
 pub fn recall(hwnd: HWND, win: Rf) -> Option<Arc<Snap>> {

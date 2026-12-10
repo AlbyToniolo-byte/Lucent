@@ -194,6 +194,7 @@ pub fn run() {
             commands::open_window,
             commands::close_window,
             commands::push_toast,
+            commands::play_alarm,
             commands::toast_take_pending,
             commands::toast_idle,
             commands::set_telemetry_demand,
