@@ -189,7 +189,23 @@ fn parse_duration(raw: &str) -> Option<Duration> {
 }
 
 fn unescape(text: &str) -> String {
-    text.replace("\\n", " ").replace("\\N", " ").replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\")
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            match chars.next() {
+                Some('n') | Some('N') => out.push(' '),
+                Some(',') => out.push(','),
+                Some(';') => out.push(';'),
+                Some('\\') => out.push('\\'),
+                Some(other) => { out.push('\\'); out.push(other); }
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 fn first_link(text: &str) -> Option<String> {
@@ -705,5 +721,17 @@ mod tests {
         assert_eq!(parse_duration("PT1H30M"), Some(Duration::minutes(90)));
         assert_eq!(parse_duration("P1D"), Some(Duration::days(1)));
         assert_eq!(parse_duration("-PT15M"), Some(Duration::minutes(-15)));
+    }
+
+    #[test]
+    fn unescape_ical() {
+        assert_eq!(unescape("hello\\nworld"), "hello world");
+        assert_eq!(unescape("hello\\Nworld"), "hello world");
+        assert_eq!(unescape("a\\,b"), "a,b");
+        assert_eq!(unescape("a\\;b"), "a;b");
+        assert_eq!(unescape("C:\\\\nuovo"), "C:\\nuovo");
+        assert_eq!(unescape("backslash\\z stays"), "backslash\\z stays");
+        assert_eq!(unescape("trailing\\"), "trailing\\");
+        assert_eq!(unescape("no escapes"), "no escapes");
     }
 }
