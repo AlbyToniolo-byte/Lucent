@@ -1,0 +1,28 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "scripts": [
+    {
+      "name": "Setup",
+      "command": "npm ci",
+      "icon": "configure",
+      "runOnWorktreeCreate": true,
+      "async": false
+    },
+    {
+      "name": "Dev",
+      "command": "npm run tauri dev",
+      "icon": "play",
+      "stopOnSettle": true
+    },
+    {
+      "name": "Check",
+      "command": "npm run build",
+      "icon": "build"
+    },
+    {
+      "name": "Test backend",
+      "command": "cargo test --lib --manifest-path src-tauri/Cargo.toml",
+      "icon": "test"
+    }
+  ]
+}
